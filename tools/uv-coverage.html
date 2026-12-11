@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UV Coverage Calculator</title>
+<style>
+.uvt{--bg:#f5f6f8;--card:#fff;--ink:#1c2333;--mut:#5d6678;--line:#dfe3ea;--acc:#2a64a8;--acc2:#e3edf8;--warn:#9a5b00;--err:#b42318;
+  font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);
+  padding:18px;box-sizing:border-box;min-height:100vh}
+.uvt *{box-sizing:border-box}
+.uvt h1{font-size:21px;margin:0 0 2px;font-weight:650;letter-spacing:-.01em}
+.uvt .sub{color:var(--mut);margin:0 0 16px;font-size:13px}
+.uvt-main{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+@media (max-width:900px){.uvt-main{grid-template-columns:1fr}}
+.uvt-panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.uvt fieldset{border:0;margin:0 0 14px;padding:0 0 12px;border-bottom:1px solid var(--line)}
+.uvt fieldset:last-of-type{border-bottom:0}
+.uvt legend{font-weight:650;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut);padding:0;margin-bottom:8px}
+.uvt label{display:block;font-size:12.5px;color:var(--mut);margin:6px 0 3px}
+.uvt input[type=text],.uvt input[type=number],.uvt input[type=datetime-local],.uvt select,.uvt textarea{
+  width:100%;font:inherit;font-size:13px;color:var(--ink);background:#fff;border:1px solid #cdd3dd;border-radius:6px;padding:6px 8px}
+.uvt textarea{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px;height:170px;resize:vertical;white-space:pre}
+.uvt input:focus,.uvt select:focus,.uvt textarea:focus{outline:2px solid var(--acc2);border-color:var(--acc)}
+.uvt .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.uvt .hint{font-size:11.5px;color:var(--mut);margin-top:4px}
+.uvt .radio{display:flex;gap:14px;margin:4px 0}
+.uvt .radio label,.uvt .chk{display:flex;align-items:center;gap:6px;margin:4px 0;color:var(--ink);font-size:13px}
+.uvt button{font:inherit;font-size:13px;border:1px solid #c4cbd6;background:#fff;color:var(--ink);border-radius:6px;padding:6px 10px;cursor:pointer}
+.uvt button:hover{background:#f0f3f7}
+.uvt button.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.uvt button.pri:hover{background:#21548f}
+.uvt button.sm{font-size:11.5px;padding:2px 7px}
+.uvt .btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.uvt .status{font-size:12px;color:var(--mut);margin-top:5px}
+.uvt .msgs div{font-size:12.5px;padding:6px 8px;border-radius:6px;margin-top:6px}
+.uvt .msgs .e{background:#fdecea;color:var(--err)}
+.uvt .msgs .w{background:#fff4e0;color:var(--warn)}
+.uvt-stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:12px}
+.uvt-stat{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.uvt-stat .k{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em}
+.uvt-stat .v{font-size:15.5px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}
+.uvt-stat .s{font-size:11.5px;color:var(--mut)}
+.uvt-time{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.uvt-time input[type=range]{flex:1;accent-color:var(--acc)}
+.uvt-time .tl{font-size:12.5px;color:var(--mut);min-width:170px;text-align:right;font-variant-numeric:tabular-nums}
+.uvt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (max-width:1100px){.uvt-grid{grid-template-columns:1fr}}
+.uvt-card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 10px 6px}
+.uvt-card .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 6px}
+.uvt-card .hd h2{font-size:14px;margin:0;font-weight:640}
+.uvt-card .hd .opt{display:flex;gap:6px;align-items:center}
+.uvt-card .hd select{width:auto;padding:2px 6px;font-size:12px}
+.uvt-card canvas{display:block;width:100%;aspect-ratio:1/1;cursor:crosshair}
+.uvt-card canvas.wide{aspect-ratio:1/1}
+.uvt-card .ro{font-size:11.5px;color:var(--mut);height:18px;padding:2px 4px;font-variant-numeric:tabular-nums}
+.uvt-exp{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.uvt-foot{margin-top:14px;font-size:12px;color:var(--mut);line-height:1.55}
+.uvt-foot code{font-size:11.5px;background:#eceff3;padding:1px 4px;border-radius:4px}
+.uvt-foot a{color:var(--acc)}
+.uvt .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#1c2333;color:#fff;padding:8px 14px;border-radius:8px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+.uvt .toast.on{opacity:.95}
+</style>
+</head>
+<body style="margin:0">
+<div class="uvt" id="uvt">
+  <h1>UV Coverage Calculator</h1>
+  <p class="sub">Earth-rotation synthesis tracks, array layout and synthesized beam for a radio interferometer.</p>
+
+  <div class="uvt-main">
+    <aside class="uvt-panel">
+      <fieldset>
+        <legend>Antennas</legend>
+        <div class="btns">
+          <select id="uvt-preset" style="flex:1">
+            <option value="">Load an example array…</option>
+            <option value="y27">Y-shaped, 27 antennas (VLA-like, synthetic)</option>
+            <option value="ew10">East–West line, 10 antennas (synthetic)</option>
+            <option value="rand16">Random, 16 antennas, ~6 km (synthetic)</option>
+            <option value="bl1">Single E–W baseline, 1 km</option>
+            <option value="bl1ns">Single N–S baseline, 1 km</option>
+          </select>
+          <button id="uvt-file-btn" title="Load a .txt/.csv file">File…</button>
+          <input type="file" id="uvt-file" accept=".txt,.csv,.dat,text/plain" hidden>
+        </div>
+        <label for="uvt-ants">One antenna per line: <b>name, lat, lon [, alt_m]</b></label>
+        <textarea id="uvt-ants" class="rc" spellcheck="false"></textarea>
+        <div class="hint">Lat/Lon in decimal degrees (E and N positive) or sexagesimal (<code>19:05:47.5</code>, <code>74d02m59s</code>, N/S/E/W suffixes OK). Separate with commas, tabs or spaces. <code>#</code> starts a comment.</div>
+        <div class="status" id="uvt-antstatus"></div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Source / phase centre</legend>
+        <div class="row">
+          <div><label for="uvt-ra">RA</label><input type="text" id="uvt-ra" class="rc" value="12:30:49.42"></div>
+          <div><label for="uvt-dec">Dec</label><input type="text" id="uvt-dec" class="rc" value="+12:23:28.0"></div>
+        </div>
+        <div class="hint">RA as <code>hh:mm:ss</code> or decimal degrees; Dec as <code>±dd:mm:ss</code> or decimal degrees (J2000; precession ignored).</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Observation</legend>
+        <div class="radio">
+          <label><input type="radio" name="uvt-mode" value="transit" class="rc" checked> Centred on transit</label>
+          <label><input type="radio" name="uvt-mode" value="utc" class="rc"> UTC start</label>
+        </div>
+        <div id="uvt-utcbox" style="display:none">
+          <label for="uvt-utc">Start time (UTC)</label>
+          <input type="datetime-local" id="uvt-utc" class="rc" step="60">
+        </div>
+        <div class="row">
+          <div><label for="uvt-dur">Duration (h)</label><input type="number" id="uvt-dur" class="rc" value="8" min="0" step="0.5"></div>
+          <div><label for="uvt-step">Time step (min)</label><input type="number" id="uvt-step" class="rc" value="2" min="0.05" step="0.5"></div>
+        </div>
+        <div class="row">
+          <div><label for="uvt-freq">Frequency (MHz)</label><input type="number" id="uvt-freq" class="rc" value="1400" min="0.001" step="any"></div>
+          <div><label for="uvt-minel">Min. elevation (°)</label><input type="number" id="uvt-minel" class="rc" value="15" min="-90" max="90" step="1"></div>
+        </div>
+        <div class="hint">Samples where the source is below the elevation limit at either antenna of a baseline are flagged.</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Display</legend>
+        <div class="row">
+          <div><label for="uvt-units">uv units</label>
+            <select id="uvt-units" class="rd"><option value="lam">Wavelengths</option><option value="m">Metres</option></select></div>
+          <div><label for="uvt-colour">Colour by</label>
+            <select id="uvt-colour" class="rd"><option value="time">Time</option><option value="baseline">Baseline length</option><option value="single">Single colour</option></select></div>
+        </div>
+        <label class="chk"><input type="checkbox" id="uvt-conj" class="rd" checked> Show conjugate points (−u, −v)</label>
+        <label class="chk"><input type="checkbox" id="uvt-showflag" class="rd"> Show flagged samples in grey</label>
+      </fieldset>
+      <div class="btns"><button class="pri" id="uvt-go">Compute</button><span class="status">Updates automatically as you type.</span></div>
+      <div class="msgs" id="uvt-msgs"></div>
+    </aside>
+
+    <section>
+      <div class="uvt-stats" id="uvt-stats"></div>
+      <div class="uvt-time">
+        <button id="uvt-play" class="sm" style="min-width:58px">▶ Play</button>
+        <input type="range" id="uvt-slider" min="0" max="1000" value="1000" aria-label="Show tracks up to time">
+        <div class="tl" id="uvt-tlabel"></div>
+      </div>
+      <div class="uvt-grid">
+        <div class="uvt-card">
+          <div class="hd"><h2>uv coverage</h2><div class="opt"><button class="sm" data-png="uvt-cv-uv">PNG</button></div></div>
+          <canvas id="uvt-cv-uv"></canvas><div class="ro" id="uvt-ro-uv"></div>
+        </div>
+        <div class="uvt-card">
+          <div class="hd"><h2>Synthesized beam (PSF)</h2>
+            <div class="opt">
+              <select id="uvt-weight" class="rp" title="Weighting"><option value="natural">Natural</option><option value="uniform">Uniform</option></select>
+              <select id="uvt-zoom" class="rp" title="Zoom"><option value="2">Wide</option><option value="4">Medium</option><option value="8" selected>Zoom</option><option value="16">Close</option></select>
+              <select id="uvt-scale" class="rp2" title="Scale"><option value="lin">Linear</option><option value="db">dB</option></select>
+              <button class="sm" data-png="uvt-cv-psf">PNG</button></div></div>
+          <canvas id="uvt-cv-psf"></canvas><div class="ro" id="uvt-ro-psf"></div>
+        </div>
+        <div class="uvt-card">
+          <div class="hd"><h2>Array layout</h2><div class="opt"><button class="sm" data-png="uvt-cv-lay">PNG</button></div></div>
+          <canvas id="uvt-cv-lay"></canvas><div class="ro" id="uvt-ro-lay"></div>
+        </div>
+        <div class="uvt-card">
+          <div class="hd"><h2>Source elevation</h2><div class="opt"><button class="sm" data-png="uvt-cv-el">PNG</button></div></div>
+          <canvas id="uvt-cv-el" class="wide"></canvas><div class="ro" id="uvt-ro-el"></div>
+        </div>
+      </div>
+      <div class="uvt-exp btns">
+        <b style="font-size:13px">Export uv data</b>
+        <button id="uvt-csv-copy">Copy CSV</button>
+        <button id="uvt-csv-dl">Download CSV</button>
+        <span class="status">Columns: baseline, ant1, ant2, time_h, u, v, w (wavelengths), flagged</span>
+      </div>
+      <div class="uvt-foot">
+        <b>Method.</b> Antenna positions are converted from geodetic Lat/Lon/alt (WGS84) to Earth-centred (ECEF) coordinates; each baseline
+        <code>(L<sub>X</sub>, L<sub>Y</sub>, L<sub>Z</sub>)/λ</code> is projected with the Greenwich hour angle <i>H</i> = GMST − α and declination δ:
+        <code>u = sinH·L<sub>X</sub> + cosH·L<sub>Y</sub></code>,
+        <code>v = −sinδ cosH·L<sub>X</sub> + sinδ sinH·L<sub>Y</sub> + cosδ·L<sub>Z</sub></code>,
+        <code>w = cosδ cosH·L<sub>X</sub> − cosδ sinH·L<sub>Y</sub> + sinδ·L<sub>Z</sub></code>.
+        In “centred on transit” mode the hour angle at the array centre runs from −T/2 to +T/2 at the sidereal rate. The PSF is the Fourier transform of the gridded uv sampling (512² grid); beam size is a 2-D Gaussian fit to the half-power region; peak sidelobe is the maximum outside the main lobe (out to its first minimum).
+        Precession, nutation, refraction and bandwidth smearing are ignored. Concept: <a href="http://math_research.uct.ac.za/~siphelo/admin/interferometry/4_Visibility_Space/4_4_1_UV_Coverage_UV_Tracks.html" target="_blank" rel="noopener">Fundamentals of Radio Interferometry, §4.4.1</a>.
+      </div>
+    </section>
+  </div>
+  <div class="toast" id="uvt-toast"></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+const $ = id => document.getElementById('uvt-' + id);
+const C = 299792458, D2R = Math.PI/180, R2D = 180/Math.PI, SID = 1.00273790935;
+
+/* ---------- colour maps ---------- */
+function makeLUT(stops){
+  const rgb = stops.map(h => [parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
+  const lut = [], css = [];
+  for (let i=0;i<256;i++){
+    const t = i/255*(rgb.length-1), j = Math.min(rgb.length-2, Math.floor(t)), f = t-j;
+    const c = [0,1,2].map(q => Math.round(rgb[j][q]+(rgb[j+1][q]-rgb[j][q])*f));
+    lut.push(c); css.push(`rgb(${c[0]},${c[1]},${c[2]})`);
+  }
+  return {lut, css};
+}
+const VIR = makeLUT(['#440154','#482878','#3e4989','#31688e','#26828e','#1f9e89','#35b779','#6ece58','#b5de2b','#fde725']);
+const MAG = makeLUT(['#000004','#1c1044','#4f127b','#812581','#b5367a','#e55964','#fb8761','#fec287','#fcfdbf']);
+
+/* ---------- parsing ---------- */
+function parseSexa(str){
+  str = String(str).trim(); let sign = 1;
+  if (/^[-−]/.test(str)) { sign = -1; str = str.replace(/^[-−]\s*/,''); } else str = str.replace(/^\+\s*/,'');
+  const parts = str.split(/[:\s°º'"′″hdms]+/i).filter(x => x.length);
+  if (!parts.length || parts.length > 3) return NaN;
+  let v = 0, div = 1;
+  for (const p of parts){ const n = Number(p); if (!isFinite(n) || n < 0) return NaN; v += n/div; div *= 60; }
+  return sign*v;
+}
+const looksSexa = s => /[:\s°º'"′″hdm]/i.test(String(s).trim());
+function parseRA(s){ s = s.trim(); if (!s) return NaN; return looksSexa(s) ? parseSexa(s)*15 : Number(s); }
+function parseDec(s){ s = s.trim(); if (!s) return NaN; return looksSexa(s) ? parseSexa(s) : Number(s); }
+function parseCoord(s){
+  s = String(s).trim(); let sign = 1; const m = s.match(/^(.*?)\s*([NSEW])$/i);
+  if (m && m[1] !== '') { s = m[1]; if (/[SW]/i.test(m[2])) sign = -1; }
+  const v = looksSexa(s) ? parseSexa(s) : (s === '' ? NaN : Number(s));
+  return sign*v;
+}
+function parseAntennas(text){
+  const ants = [], errs = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.replace(/#.*$/,'').trim(); if (!line) return;
+    let f = /[,;\t]/.test(line) ? line.split(/\s*[,;\t]\s*/) : line.split(/\s+/);
+    f = f.filter(x => x !== '');
+    let name = null;
+    if (f.length && isNaN(parseCoord(f[0]))) name = f.shift();
+    else if (f.length === 4) name = f.shift();
+    if (f.length < 2 || f.length > 3) { errs.push(`Line ${i+1}: expected name, lat, lon [, alt]`); return; }
+    const lat = parseCoord(f[0]), lon = parseCoord(f[1]), alt = f.length > 2 ? Number(f[2]) : 0;
+    if (!isFinite(lat) || Math.abs(lat) > 90) { errs.push(`Line ${i+1}: bad latitude “${f[0]}”`); return; }
+    if (!isFinite(lon) || Math.abs(lon) > 360) { errs.push(`Line ${i+1}: bad longitude “${f[1]}”`); return; }
+    if (!isFinite(alt)) { errs.push(`Line ${i+1}: bad altitude “${f[2]}”`); return; }
+    ants.push({name: name || ('A' + (ants.length+1)), lat, lon: lon > 180 ? lon-360 : lon, alt});
+  });
+  return {ants, errs};
+}
+
+/* ---------- geodesy & time ---------- */
+const WGS_A = 6378137, WGS_F = 1/298.257223563, WGS_E2 = WGS_F*(2-WGS_F);
+function geo2ecef(lat, lon, h){
+  const p = lat*D2R, l = lon*D2R, s = Math.sin(p), N = WGS_A/Math.sqrt(1-WGS_E2*s*s);
+  return [(N+h)*Math.cos(p)*Math.cos(l), (N+h)*Math.cos(p)*Math.sin(l), (N*(1-WGS_E2)+h)*s];
+}
+function ecef2enu(d, lat, lon){
+  const p = lat*D2R, l = lon*D2R, sp = Math.sin(p), cp = Math.cos(p), sl = Math.sin(l), cl = Math.cos(l);
+  return [-sl*d[0] + cl*d[1], -sp*cl*d[0] - sp*sl*d[1] + cp*d[2], cp*cl*d[0] + cp*sl*d[1] + sp*d[2]];
+}
+const jdOf = date => date.getTime()/86400000 + 2440587.5;
+function gmstDeg(jd){
+  const d = jd - 2451545.0, T = d/36525;
+  const g = 280.46061837 + 360.98564736629*d + 0.000387933*T*T - T*T*T/38710000;
+  return ((g % 360) + 360) % 360;
+}
+const wrap360 = x => ((x % 360) + 360) % 360;
+function hms(deg){ let h = wrap360(deg)/15; let hh = Math.floor(h), mm = Math.round((h-hh)*60); if (mm === 60){hh=(hh+1)%24;mm=0;} return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`; }
+function fmtAng(rad){
+  const as = Math.abs(rad)*R2D*3600;
+  if (as < 1) return (rad*R2D*3600*1000).toPrecision(3) + ' mas';
+  if (as < 120) return (rad*R2D*3600).toPrecision(3) + '″';
+  if (as < 7200) return (rad*R2D*60).toPrecision(3) + '′';
+  return (rad*R2D).toPrecision(3) + '°';
+}
+function fmtLen(m){ return m >= 1e4 ? (m/1e3).toPrecision(4).replace(/\.?0+$/,'') + ' km' : (m >= 100 ? Math.round(m) + ' m' : m.toPrecision(3) + ' m'); }
+function fmtLam(x){ return x >= 1e6 ? (x/1e6).toPrecision(3)+' Mλ' : x >= 1e3 ? (x/1e3).toPrecision(3)+' kλ' : x.toPrecision(3)+' λ'; }
+
+/* ---------- presets (synthetic layouts) ---------- */
+function enuToGeo(lat0, lon0, e, n){ return [lat0 + n/6371000*R2D, lon0 + e/(6371000*Math.cos(lat0*D2R))*R2D]; }
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0)/4294967296; }; }
+function presetText(key){
+  const out = []; const add = (name, lat, lon, alt) => out.push(`${name}, ${lat.toFixed(6)}, ${lon.toFixed(6)}, ${alt}`);
+  if (key === 'y27'){
+    const lat0 = 34.0784, lon0 = -107.6184, az = [355, 115, 236], arm = ['N','E','W'];
+    out.push('# Synthetic Y-shaped array, 9 antennas per arm (power-law spacing, ~1 km arms)');
+    az.forEach((a, j) => { for (let k=1;k<=9;k++){ const r = 1000*Math.pow(k/9,1.716); const [la,lo] = enuToGeo(lat0, lon0, r*Math.sin(a*D2R), r*Math.cos(a*D2R)); add(arm[j]+k, la, lo, 2124); } });
+  } else if (key === 'ew10'){
+    const lat0 = 52.915, lon0 = 6.604;
+    out.push('# Synthetic east–west linear array, 144 m spacing');
+    for (let k=0;k<10;k++){ const [la,lo] = enuToGeo(lat0, lon0, k*144, 0); add('RT'+k, la, lo, 5); }
+  } else if (key === 'rand16'){
+    const lat0 = 19.0965, lon0 = 74.0497, r = rng(7);
+    out.push('# Synthetic random array within ~3 km radius');
+    for (let k=0;k<16;k++){ const rad = 3000*Math.sqrt(r()), th = 2*Math.PI*r(); const [la,lo] = enuToGeo(lat0, lon0, rad*Math.cos(th), rad*Math.sin(th)); add('S'+String(k+1).padStart(2,'0'), la, lo, 650); }
+  } else if (key === 'bl1' || key === 'bl1ns'){
+    const lat0 = -30.7, lon0 = 21.44;
+    out.push('# Single 1 km baseline');
+    add('A', lat0, lon0, 1050);
+    const [la,lo] = key === 'bl1' ? enuToGeo(lat0, lon0, 1000, 0) : enuToGeo(lat0, lon0, 0, 1000); add('B', la, lo, 1050);
+  }
+  return out.join('\n');
+}
+
+/* ---------- core computation ---------- */
+const S = {res:null, kmax:0, psf:null, frames:{}};
+
+function compute(){
+  const msgs = [], warns = [];
+  const P = parseAntennas($('ants').value);
+  const ants = P.ants;
+  $('antstatus').textContent = `${ants.length} antenna${ants.length===1?'':'s'} parsed` + (P.errs.length ? `, ${P.errs.length} line(s) skipped` : '');
+  P.errs.slice(0,4).forEach(e => warns.push(e));
+  const ra = parseRA($('ra').value), dec = parseDec($('dec').value);
+  const fMHz = Number($('freq').value), dur = Number($('dur').value), minEl = Number($('minel').value);
+  let step = Number($('step').value);
+  const mode = document.querySelector('input[name=uvt-mode]:checked').value;
+  if (ants.length < 2) msgs.push('Enter at least two antennas.');
+  if (!isFinite(ra) || ra < 0 || ra >= 360) msgs.push('RA could not be read (use hh:mm:ss or decimal degrees 0–360).');
+  if (!isFinite(dec) || Math.abs(dec) > 90) msgs.push('Dec could not be read (use ±dd:mm:ss or decimal degrees).');
+  if (!(fMHz > 0)) msgs.push('Frequency must be positive.');
+  if (!(dur >= 0) || dur > 240) msgs.push('Duration must be between 0 and 240 hours.');
+  if (!(step > 0)) msgs.push('Time step must be positive.');
+  if (!isFinite(minEl)) msgs.push('Minimum elevation must be a number.');
+  let jd0 = null;
+  if (mode === 'utc'){
+    const v = $('utc').value; const d = v ? new Date(v + 'Z') : null;
+    if (!d || isNaN(d.getTime())) msgs.push('Enter a valid UTC start time.'); else jd0 = jdOf(d);
+  }
+  if (msgs.length){ S.res = null; showMsgs(msgs, warns); renderAll(true); return; }
+
+  const lam = C/(fMHz*1e6), nA = ants.length, nBl = nA*(nA-1)/2;
+  let nT = Math.floor(dur*60/step + 1e-9) + 1;
+  const MAXP = 3e6;
+  if (nBl*nT > MAXP){ nT = Math.max(2, Math.floor(MAXP/nBl)); step = dur*60/(nT-1); warns.push(`Time step increased to ${step.toFixed(2)} min to keep the number of uv points manageable.`); }
+  if (dur === 0) nT = 1;
+
+  const latC = ants.reduce((s,a)=>s+a.lat,0)/nA, lonC = ants.reduce((s,a)=>s+a.lon,0)/nA, altC = ants.reduce((s,a)=>s+a.alt,0)/nA;
+  const ecef = ants.map(a => geo2ecef(a.lat, a.lon, a.alt)), c0 = geo2ecef(latC, lonC, altC);
+  const enu = ecef.map(p => ecef2enu([p[0]-c0[0], p[1]-c0[1], p[2]-c0[2]], latC, lonC));
+
+  const t = new Float64Array(nT), gha = new Float64Array(nT), haC = new Float64Array(nT), lst = new Float64Array(nT);
+  for (let k=0;k<nT;k++){
+    t[k] = nT > 1 ? k*dur/(nT-1) : 0;
+    if (mode === 'transit'){ haC[k] = (-dur/2 + t[k])*15*SID; gha[k] = haC[k] - lonC; lst[k] = ra + haC[k]; }
+    else { const g = gmstDeg(jd0 + t[k]/24); gha[k] = g - ra; haC[k] = gha[k] + lonC; lst[k] = g + lonC; }
+  }
+  const sd = Math.sin(dec*D2R), cd = Math.cos(dec*D2R);
+  const elev = ants.map(a => { const e = new Float32Array(nT), sp = Math.sin(a.lat*D2R), cp = Math.cos(a.lat*D2R);
+    for (let k=0;k<nT;k++) e[k] = Math.asin(sp*sd + cp*cd*Math.cos((gha[k] + a.lon)*D2R))*R2D; return e; });
+  const elC = new Float32Array(nT); { const sp = Math.sin(latC*D2R), cp = Math.cos(latC*D2R);
+    for (let k=0;k<nT;k++) elC[k] = Math.asin(sp*sd + cp*cd*Math.cos(haC[k]*D2R))*R2D; }
+
+  const sH = new Float64Array(nT), cH = new Float64Array(nT);
+  for (let k=0;k<nT;k++){ sH[k] = Math.sin(gha[k]*D2R); cH[k] = Math.cos(gha[k]*D2R); }
+  const U = new Float32Array(nBl*nT), V = new Float32Array(nBl*nT), W = new Float32Array(nBl*nT), F = new Uint8Array(nBl*nT);
+  const blA = new Uint16Array(nBl), blB = new Uint16Array(nBl), blLen = new Float32Array(nBl);
+  let b = 0, uvmax = 0, uvmin = Infinity, nValid = 0, blMax = 0, blMin = Infinity;
+  for (let i=0;i<nA;i++) for (let j=i+1;j<nA;j++, b++){
+    const X = (ecef[j][0]-ecef[i][0])/lam, Y = (ecef[j][1]-ecef[i][1])/lam, Z = (ecef[j][2]-ecef[i][2])/lam;
+    blA[b] = i; blB[b] = j; const L = Math.hypot(X,Y,Z)*lam; blLen[b] = L; blMax = Math.max(blMax, L); blMin = Math.min(blMin, L);
+    const ei = elev[i], ej = elev[j];
+    for (let k=0;k<nT;k++){
+      const idx = b*nT + k;
+      const u = sH[k]*X + cH[k]*Y;
+      const v = -sd*cH[k]*X + sd*sH[k]*Y + cd*Z;
+      U[idx] = u; V[idx] = v; W[idx] = cd*cH[k]*X - cd*sH[k]*Y + sd*Z;
+      if (ei[k] >= minEl && ej[k] >= minEl){
+        F[idx] = 1; nValid++;
+        const r = Math.hypot(u, v); if (r > uvmax) uvmax = r; if (r < uvmin && r > 0) uvmin = r;
+      }
+    }
+  }
+  if (nValid === 0) warns.push('The source never rises above the elevation limit during this observation — all samples are flagged.');
+  else if (nValid < nBl*nT) warns.push(`${(100*(1-nValid/(nBl*nT))).toFixed(1)}% of samples are flagged (source below ${minEl}° at one or both antennas).`);
+  if (blMin < 1) warns.push('Two or more antennas share (almost) the same position.');
+
+  S.res = {ants, enu, latC, lonC, lam, fMHz, ra, dec, dur, step, nT, nA, nBl, t, haC, lst, elC, U, V, W, F, blA, blB, blLen, blMax, blMin, uvmax, uvmin, nValid, mode, minEl, jd0};
+  S.kmax = Math.round(Number($('slider').value)/1000*(nT-1));
+  showMsgs([], warns);
+  S.psf = computePSF();
+  renderAll(true);
+}
+
+function showMsgs(errs, warns){
+  $('msgs').innerHTML = errs.map(e => `<div class="e">${esc(e)}</div>`).join('') + warns.map(w => `<div class="w">${esc(w)}</div>`).join('');
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* ---------- FFT & PSF ---------- */
+function fft1(re, im, n, inv){
+  for (let i=1, j=0; i<n; i++){ let bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit;
+    if (i < j){ let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+  for (let len=2; len<=n; len<<=1){
+    const ang = (inv ? 2 : -2)*Math.PI/len, wr = Math.cos(ang), wi = Math.sin(ang), h = len >> 1;
+    for (let i=0; i<n; i+=len){ let cr = 1, ci = 0;
+      for (let k=0; k<h; k++){ const a = i+k, b = a+h;
+        const tr = re[b]*cr - im[b]*ci, ti = re[b]*ci + im[b]*cr;
+        re[b] = re[a]-tr; im[b] = im[a]-ti; re[a] += tr; im[a] += ti;
+        const nc = cr*wr - ci*wi; ci = cr*wi + ci*wr; cr = nc; } } }
+}
+function fft2(re, im, N){
+  const r = new Float64Array(N), m = new Float64Array(N);
+  for (let y=0;y<N;y++){ const o = y*N; for (let x=0;x<N;x++){ r[x] = re[o+x]; m[x] = im[o+x]; } fft1(r, m, N, true); for (let x=0;x<N;x++){ re[o+x] = r[x]; im[o+x] = m[x]; } }
+  for (let x=0;x<N;x++){ for (let y=0;y<N;y++){ r[y] = re[y*N+x]; m[y] = im[y*N+x]; } fft1(r, m, N, true); for (let y=0;y<N;y++){ re[y*N+x] = r[y]; im[y*N+x] = m[y]; } }
+}
+function computePSF(){
+  const R = S.res; if (!R || R.nValid === 0 || R.uvmax <= 0) return null;
+  const N = 512, z = Number($('zoom').value), uniform = $('weight').value === 'uniform';
+  const du = 2*z*R.uvmax*1.02/N, H = N/2;
+  const re = new Float64Array(N*N), im = new Float64Array(N*N);
+  const {U, V, F, nT, nBl} = R, km = S.kmax; let n = 0;
+  for (let b=0;b<nBl;b++) for (let k=0;k<=km;k++){ const idx = b*nT+k; if (!F[idx]) continue;
+    const iu = Math.round(U[idx]/du), iv = Math.round(V[idx]/du); if (Math.abs(iu) >= H || Math.abs(iv) >= H) continue;
+    re[((iv+N)%N)*N + (iu+N)%N] += 1; re[((N-iv)%N)*N + (N-iu)%N] += 1; n++; }
+  if (!n) return null;
+  if (uniform) for (let i=0;i<N*N;i++) if (re[i] > 0) re[i] = 1;
+  fft2(re, im, N);
+  const peak = re[0], img = new Float32Array(N*N); let vmin = 0;
+  for (let y=0;y<N;y++) for (let x=0;x<N;x++){ const v = re[((y+H)%N)*N + (x+H)%N]/peak; img[y*N+x] = v; if (v < vmin) vmin = v; }
+  const pix = 1/(N*du);
+  // half-power region (connected to centre) -> moment fit; main lobe (to first null) -> sidelobe level
+  const flood = thr => { const seen = new Uint8Array(N*N), st = [H*N+H]; seen[H*N+H] = 1; const pts = [];
+    while (st.length){ const p = st.pop(); pts.push(p); const x = p % N, y = (p - x)/N;
+      for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){ const xx = x+dx, yy = y+dy; if (xx<0||yy<0||xx>=N||yy>=N) continue; const q = yy*N+xx;
+        if (!seen[q] && img[q] >= thr){ seen[q] = 1; st.push(q); } } }
+    return {seen, pts}; };
+  // Gaussian fit: ln B = -(A x^2 + B xy + C y^2) over the half-power region (least squares)
+  const hp = flood(0.5), np = hp.pts.length;
+  let s = [0,0,0,0,0,0], r = [0,0,0];
+  for (const p of hp.pts){ const x = p % N - H, y = (p - p % N)/N - H; if (!x && !y) continue;
+    const f = [x*x, x*y, y*y], L = -Math.log(Math.max(1e-6, img[p]));
+    s[0]+=f[0]*f[0]; s[1]+=f[0]*f[1]; s[2]+=f[0]*f[2]; s[3]+=f[1]*f[1]; s[4]+=f[1]*f[2]; s[5]+=f[2]*f[2];
+    r[0]+=f[0]*L; r[1]+=f[1]*L; r[2]+=f[2]*L; }
+  const M = [[s[0],s[1],s[2]],[s[1],s[3],s[4]],[s[2],s[4],s[5]]];
+  const det3 = m => m[0][0]*(m[1][1]*m[2][2]-m[1][2]*m[2][1]) - m[0][1]*(m[1][0]*m[2][2]-m[1][2]*m[2][0]) + m[0][2]*(m[1][0]*m[2][1]-m[1][1]*m[2][0]);
+  const D = det3(M), sol = [0,1,2].map(c => det3(M.map((row, i) => row.map((v, j) => j === c ? r[i] : v)))/D);
+  const qa = sol[0], qb = sol[1]/2, qc = sol[2];
+  const tr = qa+qc, dd = Math.sqrt((qa-qc)*(qa-qc)/4 + qb*qb), e1 = tr/2-dd, e2 = tr/2+dd;   // e1 smallest -> major axis
+  let bmaj, bmin, pa;
+  if (isFinite(D) && Math.abs(D) > 0 && e1 > 0){
+    bmaj = 2*Math.sqrt(Math.LN2/e1)*pix; bmin = 2*Math.sqrt(Math.LN2/e2)*pix;
+    const th = Math.atan2(e1 - qa, qb)*R2D;            // eigenvector (qb, e1-qa) of the smallest eigenvalue
+    pa = Math.abs(qb) < 1e-15 ? (qa <= qc ? 90 : 0) : 90 - th;
+  } else { const rr = Math.sqrt(np/Math.PI)*2*pix; bmaj = bmin = rr; pa = 0; }
+  while (pa > 90) pa -= 180; while (pa <= -90) pa += 180;
+  // main lobe = region reached from the peak by only going downhill (stops at the first null / minimum)
+  const seen = new Uint8Array(N*N), st = [H*N+H]; seen[H*N+H] = 1; let edge = false;
+  while (st.length){ const p = st.pop(), x = p % N, y = (p-x)/N; if (x===0||y===0||x===N-1||y===N-1) edge = true;
+    for (const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const xx = x+dx, yy = y+dy; if (xx<0||yy<0||xx>=N||yy>=N) continue;
+      const q = yy*N+xx; if (!seen[q] && img[q] <= img[p] + 1e-9 && img[q] > 0){ seen[q] = 1; st.push(q); } } }
+  let side = -Infinity; for (let i=0;i<N*N;i++) if (!seen[i] && img[i] > side) side = img[i];
+  return {img, N, pix, vmin, bmaj, bmin, pa, np, side: edge ? NaN : side, z};
+}
+
+/* ---------- plotting helpers ---------- */
+function setup(cv){
+  const dpr = window.devicePixelRatio || 1, w = Math.max(50, cv.clientWidth), h = Math.max(50, cv.clientHeight);
+  if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)){ cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0);
+  ctx.fillStyle = '#fff'; ctx.fillRect(0,0,w,h); return {ctx, w, h};
+}
+function ticks(a, b, n){
+  const span = b-a; if (!(span > 0)) return {t:[a], step:1};
+  const s0 = span/n, mag = Math.pow(10, Math.floor(Math.log10(s0))), r = s0/mag;
+  const step = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10)*mag, t = [];
+  for (let v = Math.ceil(a/step)*step; v <= b + step*1e-6; v += step) t.push(Math.abs(v) < step*1e-6 ? 0 : v);
+  return {t, step};
+}
+const tfmt = (v, step) => v.toFixed(Math.max(0, Math.min(6, -Math.floor(Math.log10(step) + 1e-9))));
+function frame(ctx, w, h, xr, yr, o){
+  const m = {l:56, r:o.mr || 14, t:12, b:40};
+  const pw = w-m.l-m.r, ph = h-m.t-m.b; let [x0,x1] = xr, [y0,y1] = yr;
+  if (o.square){ const sx = (x1-x0)/pw, sy = (y1-y0)/ph;
+    if (sx > sy){ const c = (y0+y1)/2, hh = sx*ph/2; y0 = c-hh; y1 = c+hh; } else { const c = (x0+x1)/2, hh = sy*pw/2; x0 = c-hh; x1 = c+hh; } }
+  const X = v => m.l + (v-x0)/(x1-x0)*pw, Y = v => m.t + (y1-v)/(y1-y0)*ph;
+  const xt = ticks(x0, x1, Math.max(3, Math.round(pw/75))), yt = ticks(y0, y1, Math.max(3, Math.round(ph/55)));
+  ctx.font = '11px system-ui,-apple-system,Segoe UI,Roboto,sans-serif'; ctx.lineWidth = 1;
+  ctx.strokeStyle = '#eceff3'; ctx.beginPath();
+  xt.t.forEach(v => { const x = Math.round(X(v))+.5; ctx.moveTo(x, m.t); ctx.lineTo(x, m.t+ph); });
+  yt.t.forEach(v => { const y = Math.round(Y(v))+.5; ctx.moveTo(m.l, y); ctx.lineTo(m.l+pw, y); }); ctx.stroke();
+  ctx.fillStyle = '#5d6678'; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  xt.t.forEach(v => ctx.fillText(tfmt(v, xt.step), X(v), m.t+ph+5));
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  yt.t.forEach(v => ctx.fillText(tfmt(v, yt.step), m.l-6, Y(v)));
+  ctx.fillStyle = '#1c2333'; ctx.font = '12px system-ui,-apple-system,Segoe UI,Roboto,sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillText(o.xlabel || '', m.l+pw/2, h-6);
+  ctx.save(); ctx.translate(13, m.t+ph/2); ctx.rotate(-Math.PI/2); ctx.textBaseline = 'middle'; ctx.fillText(o.ylabel || '', 0, 0); ctx.restore();
+  const border = () => { ctx.strokeStyle = '#b9c0cc'; ctx.lineWidth = 1; ctx.strokeRect(m.l+.5, m.t+.5, pw-1, ph-1); };
+  border();
+  return {X, Y, x0, x1, y0, y1, l:m.l, t:m.t, pw, ph, border,
+    inv: (px, py) => [x0 + (px-m.l)/pw*(x1-x0), y1 - (py-m.t)/ph*(y1-y0)],
+    inside: (px, py) => px >= m.l && px <= m.l+pw && py >= m.t && py <= m.t+ph};
+}
+function placeholder(cv, text){ const {ctx, w, h} = setup(cv); ctx.fillStyle = '#8a93a3'; ctx.font = '13px system-ui,sans-serif'; ctx.textAlign = 'center'; ctx.fillText(text, w/2, h/2); }
+
+/* ---------- renderers ---------- */
+function uvUnits(R){
+  if ($('units').value === 'm'){ const m = R.uvmax*R.lam; return m >= 1e4 ? {fac:R.lam/1e3, unit:'km'} : {fac:R.lam, unit:'m'}; }
+  return R.uvmax >= 1e6 ? {fac:1e-6, unit:'Mλ'} : R.uvmax >= 1e3 ? {fac:1e-3, unit:'kλ'} : {fac:1, unit:'λ'};
+}
+function drawUV(){
+  const cv = $('cv-uv'), R = S.res;
+  if (!R) return placeholder(cv, 'Enter inputs to compute coverage');
+  if (R.nValid === 0) return placeholder(cv, 'No unflagged samples');
+  const {ctx, w, h} = setup(cv), {fac, unit} = uvUnits(R), M = R.uvmax*1.08*fac;
+  const fr = frame(ctx, w, h, [-M, M], [-M, M], {square:true, xlabel:`u (${unit})`, ylabel:`v (${unit})`});
+  S.frames.uv = {fr, fac, unit};
+  ctx.save(); ctx.beginPath(); ctx.rect(fr.l, fr.t, fr.pw, fr.ph); ctx.clip();
+  const {U, V, F, nT, nBl} = R, km = S.kmax, conj = $('conj').checked, mode = $('colour').value, showF = $('showflag').checked;
+  const npts = nBl*(km+1)*(conj?2:1), s = npts > 400000 ? 1 : npts > 80000 ? 1.5 : npts > 8000 ? 2 : 3, hs = s/2;
+  const ax = fr.l - fr.x0*fr.pw/(fr.x1-fr.x0), bx = fr.pw/(fr.x1-fr.x0)*fac, ay = fr.t + fr.y1*fr.ph/(fr.y1-fr.y0), by = fr.ph/(fr.y1-fr.y0)*fac;
+  const dot = (idx) => { const x = U[idx]*bx, y = V[idx]*by; ctx.fillRect(ax+x-hs, ay-y-hs, s, s); if (conj) ctx.fillRect(ax-x-hs, ay+y-hs, s, s); };
+  if (showF){ ctx.fillStyle = '#c9ced6'; for (let b=0;b<nBl;b++) for (let k=0;k<=km;k++){ const idx = b*nT+k; if (!F[idx]) dot(idx); } }
+  if (mode === 'time'){
+    for (let k=0;k<=km;k++){ ctx.fillStyle = VIR.css[Math.round(230*k/Math.max(1,nT-1))]; for (let b=0;b<nBl;b++){ const idx = b*nT+k; if (F[idx]) dot(idx); } }
+  } else {
+    for (let b=0;b<nBl;b++){ ctx.fillStyle = mode === 'single' ? '#2a64a8' : VIR.css[Math.round(230*R.blLen[b]/R.blMax)];
+      for (let k=0;k<=km;k++){ const idx = b*nT+k; if (F[idx]) dot(idx); } }
+  }
+  ctx.restore(); fr.border();
+  // colour key
+  if (mode !== 'single'){
+    const kw = Math.min(120, fr.pw*0.35), kx = fr.l + fr.pw - kw - 10, ky = fr.t + 10;
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(kx-6, ky-4, kw+12, 30);
+    for (let i=0;i<kw;i++){ ctx.fillStyle = VIR.css[Math.round(230*i/kw)]; ctx.fillRect(kx+i, ky, 1.5, 8); }
+    ctx.fillStyle = '#5d6678'; ctx.font = '10px system-ui,sans-serif'; ctx.textBaseline = 'top';
+    ctx.textAlign = 'left'; ctx.fillText(mode === 'time' ? 'start' : 'short', kx, ky+11);
+    ctx.textAlign = 'right'; ctx.fillText(mode === 'time' ? 'end' : 'long', kx+kw, ky+11);
+  }
+}
+function drawPSF(){
+  const cv = $('cv-psf'), R = S.res, P = S.psf;
+  if (!R || !P) return placeholder(cv, R ? 'No unflagged samples' : 'Enter inputs to compute coverage');
+  const {ctx, w, h} = setup(cv), half = P.N/2*P.pix, hasArc = half*R2D*3600;
+  const un = hasArc < 300 ? {f:R2D*3600, n:'arcsec'} : hasArc < 18000 ? {f:R2D*60, n:'arcmin'} : {f:R2D, n:'deg'};
+  const Hh = half*un.f;
+  const fr = frame(ctx, w, h, [-Hh, Hh], [-Hh, Hh], {square:true, mr:58, xlabel:`l offset (${un.n})`, ylabel:`m offset (${un.n})`});
+  S.frames.psf = {fr, un};
+  const db = $('scale').value === 'db', N = P.N, off = document.createElement('canvas'); off.width = N; off.height = N;
+  const oc = off.getContext('2d'), id = oc.createImageData(N, N), lo = P.vmin;
+  for (let y=0;y<N;y++) for (let x=0;x<N;x++){
+    const v = P.img[y*N+x]; let t;
+    if (db) t = (Math.max(-30, 10*Math.log10(Math.abs(v) + 1e-12)) + 30)/30; else t = (v - lo)/(1 - lo);
+    const c = MAG.lut[Math.max(0, Math.min(255, Math.round(t*255)))], o = ((N-1-y)*N + x)*4;
+    id.data[o] = c[0]; id.data[o+1] = c[1]; id.data[o+2] = c[2]; id.data[o+3] = 255;
+  }
+  oc.putImageData(id, 0, 0);
+  ctx.save(); ctx.beginPath(); ctx.rect(fr.l, fr.t, fr.pw, fr.ph); ctx.clip();
+  ctx.fillStyle = '#f1f3f6'; ctx.fillRect(fr.l, fr.t, fr.pw, fr.ph);
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(off, fr.X(-Hh), fr.Y(Hh), fr.X(Hh)-fr.X(-Hh), fr.Y(-Hh)-fr.Y(Hh));
+  ctx.restore(); fr.border();
+  // colour bar
+  const bx = fr.l + fr.pw + 12, bw = 12, by0 = fr.t, bh = fr.ph;
+  for (let i=0;i<bh;i++){ ctx.fillStyle = MAG.css[Math.round(255*(1 - i/bh))]; ctx.fillRect(bx, by0+i, bw, 1.5); }
+  ctx.strokeStyle = '#b9c0cc'; ctx.strokeRect(bx+.5, by0+.5, bw-1, bh-1);
+  ctx.fillStyle = '#5d6678'; ctx.font = '10px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  const labs = db ? [0,-10,-20,-30].map(v => [v, (v+30)/30]) : (() => { const tk = ticks(lo, 1, 4); return tk.t.map(v => [tfmt(v, tk.step), (v-lo)/(1-lo)]); })();
+  labs.forEach(([txt, f]) => { if (f >= -0.001 && f <= 1.001) ctx.fillText(String(txt), bx+bw+3, by0 + (1-f)*bh); });
+}
+function drawLayout(){
+  const cv = $('cv-lay'), R = S.res;
+  if (!R) return placeholder(cv, 'Enter antennas');
+  const {ctx, w, h} = setup(cv);
+  let ext = 0; R.enu.forEach(p => ext = Math.max(ext, Math.abs(p[0]), Math.abs(p[1]))); ext = Math.max(ext*1.12, 10);
+  const km = ext >= 5000, f = km ? 1e-3 : 1, E = ext*f;
+  const fr = frame(ctx, w, h, [-E, E], [-E, E], {square:true, xlabel:`East (${km?'km':'m'})`, ylabel:`North (${km?'km':'m'})`});
+  S.frames.lay = {fr, f, km};
+  const lbl = R.nA <= 40;
+  ctx.font = '10px system-ui,sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom';
+  R.enu.forEach((p, i) => { const x = fr.X(p[0]*f), y = fr.Y(p[1]*f);
+    ctx.beginPath(); ctx.arc(x, y, R.nA > 100 ? 2.5 : 4, 0, 2*Math.PI); ctx.fillStyle = '#2a64a8'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+    if (lbl){ ctx.fillStyle = '#3b4456'; ctx.fillText(R.ants[i].name, x+5, y-3); } });
+  ctx.fillStyle = '#5d6678'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillText(`Centre ${R.latC.toFixed(4)}°, ${R.lonC.toFixed(4)}°`, fr.l+6, fr.t+6);
+}
+function drawElev(){
+  const cv = $('cv-el'), R = S.res;
+  if (!R) return placeholder(cv, 'Enter inputs');
+  const {ctx, w, h} = setup(cv), tr = R.mode === 'transit';
+  const xs = k => tr ? R.haC[k]/15/SID : R.t[k];
+  let x0 = xs(0), x1 = xs(R.nT-1); if (x1 === x0){ x0 -= 0.5; x1 += 0.5; }
+  let emin = 0; for (let k=0;k<R.nT;k++) emin = Math.min(emin, R.elC[k]); emin = Math.max(-90, Math.floor((emin-5)/10)*10);
+  const start = R.jd0 ? new Date((R.jd0 - 2440587.5)*86400000).toISOString().slice(0,16).replace('T',' ') : '';
+  const fr = frame(ctx, w, h, [x0, x1], [emin, 90], {xlabel: tr ? 'Hour angle at array centre (h)' : `Hours since ${start} UTC`, ylabel:'Elevation (°)'});
+  S.frames.el = {fr};
+  ctx.save(); ctx.beginPath(); ctx.rect(fr.l, fr.t, fr.pw, fr.ph); ctx.clip();
+  if (emin < 0){ ctx.fillStyle = '#eef0f3'; ctx.fillRect(fr.l, fr.Y(0), fr.pw, fr.Y(emin)-fr.Y(0)); }
+  ctx.strokeStyle = '#b42318'; ctx.setLineDash([5,4]); ctx.beginPath(); ctx.moveTo(fr.l, fr.Y(R.minEl)); ctx.lineTo(fr.l+fr.pw, fr.Y(R.minEl)); ctx.stroke(); ctx.setLineDash([]);
+  const line = (a, b, col, lw) => { ctx.strokeStyle = col; ctx.lineWidth = lw; ctx.beginPath();
+    for (let k=a;k<=b;k++){ const x = fr.X(xs(k)), y = fr.Y(R.elC[k]); k === a ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); };
+  if (R.nT > 1){ line(0, R.nT-1, '#c3c9d3', 1.5); line(0, S.kmax, '#2a64a8', 2.2); }
+  const xm = fr.X(xs(S.kmax)); ctx.strokeStyle = '#1c2333'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xm, fr.t); ctx.lineTo(xm, fr.t+fr.ph); ctx.stroke();
+  ctx.beginPath(); ctx.arc(xm, fr.Y(R.elC[S.kmax]), 4, 0, 2*Math.PI); ctx.fillStyle = '#2a64a8'; ctx.fill();
+  ctx.restore(); fr.border();
+  ctx.fillStyle = '#b42318'; ctx.font = '10px system-ui,sans-serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+  ctx.fillText(`limit ${R.minEl}°`, fr.l+fr.pw-4, fr.Y(R.minEl)-2);
+}
+function stat(k, v, s){ return `<div class="uvt-stat"><div class="k">${k}</div><div class="v">${v}</div>${s ? `<div class="s">${s}</div>` : ''}</div>`; }
+function drawStats(){
+  const R = S.res, P = S.psf, el = $('stats');
+  if (!R){ el.innerHTML = ''; return; }
+  const km = S.kmax; let uvmax = 0, uvmin = Infinity, nv = 0;
+  for (let b=0;b<R.nBl;b++) for (let k=0;k<=km;k++){ const idx = b*R.nT+k; if (!R.F[idx]) continue; nv++; const r = Math.hypot(R.U[idx], R.V[idx]); if (r > uvmax) uvmax = r; if (r < uvmin && r > 0) uvmin = r; }
+  const nTot = R.nBl*(km+1);
+  let h = stat('Antennas / baselines', `${R.nA} / ${R.nBl}`, `λ = ${R.lam < 1 ? (R.lam*100).toPrecision(3)+' cm' : R.lam.toPrecision(3)+' m'}`);
+  h += stat('Baseline range', `${fmtLen(R.blMin)} – ${fmtLen(R.blMax)}`, 'physical lengths');
+  h += stat('Projected uv range', nv ? `${fmtLam(uvmin)} – ${fmtLam(uvmax)}` : '—', `${nv.toLocaleString()} of ${nTot.toLocaleString()} samples used`);
+  h += stat('Resolution ≈ 1/|uv|max', nv ? fmtAng(1/uvmax) : '—', nv ? `largest scale ≈ ${fmtAng(1/uvmin)}` : '');
+  if (P) h += stat(`Beam FWHM (${$('weight').value})`, `${fmtAng(P.bmaj)} × ${fmtAng(P.bmin)}`, P.np < 12 ? 'zoom the PSF in for a better fit' : `PA ${P.pa.toFixed(0)}°`);
+  if (P) h += stat('Peak sidelobe', isFinite(P.side) ? `${(100*P.side).toFixed(1)}%` : '—', isFinite(P.side) ? `${(10*Math.log10(Math.abs(P.side))).toFixed(1)} dB` : 'main lobe exceeds field; zoom out');
+  h += stat('LST range', `${hms(R.lst[0])} → ${hms(R.lst[R.nT-1])}`, R.mode === 'transit' ? `HA ${(-R.dur/2).toFixed(1)}h to +${(R.dur/2).toFixed(1)}h` : `UTC start mode`);
+  el.innerHTML = h;
+}
+function timeLabel(){
+  const R = S.res; if (!R){ $('tlabel').textContent = ''; return; }
+  const k = S.kmax, tr = R.mode === 'transit';
+  $('tlabel').textContent = tr ? `HA ${(R.haC[k]/15/SID >= 0 ? '+' : '')}${(R.haC[k]/15/SID).toFixed(2)} h · LST ${hms(R.lst[k])}` :
+    `${new Date((R.jd0 + R.t[k]/24 - 2440587.5)*86400000).toISOString().slice(11,16)} UTC · LST ${hms(R.lst[k])}`;
+}
+function renderAll(){ drawUV(); drawPSF(); drawLayout(); drawElev(); drawStats(); timeLabel(); }
+
+/* ---------- hover readouts ---------- */
+function hover(cvId, roId, fn){
+  const cv = $(cvId), ro = $(roId);
+  cv.addEventListener('mousemove', e => { const r = cv.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; const s = fn(px, py); ro.textContent = s || ''; });
+  cv.addEventListener('mouseleave', () => ro.textContent = '');
+}
+hover('cv-uv', 'ro-uv', (px, py) => { const F = S.frames.uv; if (!S.res || !F || !F.fr.inside(px, py)) return '';
+  const [u, v] = F.fr.inv(px, py); return `u = ${u.toPrecision(4)}, v = ${v.toPrecision(4)} ${F.unit}   |uv| = ${Math.hypot(u, v).toPrecision(4)} ${F.unit}`; });
+hover('cv-psf', 'ro-psf', (px, py) => { const F = S.frames.psf, P = S.psf; if (!P || !F || !F.fr.inside(px, py)) return '';
+  const [l, m] = F.fr.inv(px, py), x = Math.round(l/F.un.f/P.pix + P.N/2), y = Math.round(m/F.un.f/P.pix + P.N/2);
+  const v = (x>=0 && y>=0 && x<P.N && y<P.N) ? P.img[y*P.N + x] : NaN;
+  return `l = ${l.toPrecision(3)}, m = ${m.toPrecision(3)} ${F.un.n}   B = ${isFinite(v) ? v.toFixed(3) : '—'}`; });
+hover('cv-lay', 'ro-lay', (px, py) => { const F = S.frames.lay, R = S.res; if (!R || !F || !F.fr.inside(px, py)) return '';
+  let best = -1, bd = 1e9; R.enu.forEach((p, i) => { const d = Math.hypot(F.fr.X(p[0]*F.f) - px, F.fr.Y(p[1]*F.f) - py); if (d < bd){ bd = d; best = i; } });
+  if (bd > 10) { const [e, n] = F.fr.inv(px, py); return `E = ${e.toPrecision(4)}, N = ${n.toPrecision(4)} ${F.km ? 'km' : 'm'}`; }
+  const a = R.ants[best], p = R.enu[best]; return `${a.name}: ${a.lat.toFixed(5)}°, ${a.lon.toFixed(5)}°  (E ${p[0].toFixed(1)} m, N ${p[1].toFixed(1)} m)`; });
+hover('cv-el', 'ro-el', (px, py) => { const F = S.frames.el, R = S.res; if (!R || !F || !F.fr.inside(px, py)) return '';
+  const [x, y] = F.fr.inv(px, py); return `${R.mode === 'transit' ? 'HA' : 't'} = ${x.toFixed(2)} h, elevation ${y.toFixed(1)}°`; });
+
+/* ---------- events ---------- */
+let tmr = null; const later = () => { clearTimeout(tmr); tmr = setTimeout(compute, 350); };
+document.querySelectorAll('#uvt .rc').forEach(el => { el.addEventListener('input', later); el.addEventListener('change', later); });
+document.querySelectorAll('#uvt .rd').forEach(el => el.addEventListener('change', () => { drawUV(); }));
+document.querySelectorAll('#uvt .rp').forEach(el => el.addEventListener('change', () => { S.psf = computePSF(); drawPSF(); drawStats(); }));
+$('scale').addEventListener('change', drawPSF);
+$('go').addEventListener('click', compute);
+document.querySelectorAll('input[name=uvt-mode]').forEach(r => r.addEventListener('change', () => { $('utcbox').style.display = document.querySelector('input[name=uvt-mode]:checked').value === 'utc' ? 'block' : 'none'; }));
+$('preset').addEventListener('change', e => { if (!e.target.value) return; $('ants').value = presetText(e.target.value); e.target.value = ''; compute(); });
+$('file-btn').addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { $('ants').value = r.result; compute(); }; r.readAsText(f); e.target.value = ''; });
+
+let psfPending = false;
+function onSlide(){
+  if (!S.res) return; S.kmax = Math.round(Number($('slider').value)/1000*(S.res.nT-1));
+  drawUV(); drawElev(); timeLabel();
+  if (!psfPending){ psfPending = true; requestAnimationFrame(() => { psfPending = false; S.psf = computePSF(); drawPSF(); drawStats(); }); }
+}
+$('slider').addEventListener('input', onSlide);
+let playing = false, lastT = 0;
+$('play').addEventListener('click', () => {
+  playing = !playing; $('play').textContent = playing ? '❚❚ Pause' : '▶ Play';
+  if (playing){ if (Number($('slider').value) >= 1000) $('slider').value = 0; lastT = performance.now(); requestAnimationFrame(tick); }
+});
+function tick(now){
+  if (!playing) return;
+  const dt = now - lastT; lastT = now; let v = Number($('slider').value) + dt/6000*1000;
+  if (v >= 1000){ v = 1000; playing = false; $('play').textContent = '▶ Play'; }
+  $('slider').value = v; onSlide(); if (playing) requestAnimationFrame(tick);
+}
+
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('on'), 2200); }
+function csv(){
+  const R = S.res; if (!R) return null; const L = ['baseline,ant1,ant2,time_h,u_lambda,v_lambda,w_lambda,flagged'];
+  for (let b=0;b<R.nBl;b++){ const a1 = R.ants[R.blA[b]].name, a2 = R.ants[R.blB[b]].name;
+    for (let k=0;k<R.nT;k++){ const i = b*R.nT+k; L.push(`${b},${a1},${a2},${R.t[k].toFixed(5)},${R.U[i].toFixed(3)},${R.V[i].toFixed(3)},${R.W[i].toFixed(3)},${R.F[i]?0:1}`); } }
+  return L.join('\n');
+}
+function download(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+$('csv-copy').addEventListener('click', async () => { const s = csv(); if (!s) return; try { await navigator.clipboard.writeText(s); toast(`Copied ${(s.split('\n').length-1).toLocaleString()} rows`); } catch(e){ toast('Clipboard not available here — try Download'); } });
+$('csv-dl').addEventListener('click', () => { const s = csv(); if (s) download(new Blob([s], {type:'text/csv'}), 'uv_coverage.csv'); });
+document.querySelectorAll('#uvt [data-png]').forEach(b => b.addEventListener('click', () => {
+  const cv = document.getElementById(b.dataset.png); cv.toBlob(bl => bl && download(bl, b.dataset.png.replace('uvt-cv-', 'uv_') + '.png'));
+}));
+
+let rz = null; new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(renderAll, 80); }).observe(document.querySelector('#uvt .uvt-grid'));
+
+/* ---------- init ---------- */
+const now = new Date(); now.setUTCMinutes(0, 0, 0);
+$('utc').value = now.toISOString().slice(0, 16);
+$('ants').value = presetText('y27');
+compute();
+
+window.UVCoverage = {compute, parseAntennas, geo2ecef, gmstDeg, state: S};
+})();
+</script>
+</body>
+</html>

@@ -54,6 +54,8 @@
     .nav-links { display:flex; gap:2.5rem; list-style:none; }
     .nav-links a { font-family:var(--font-mono); font-size:.65rem; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); text-decoration:none; transition:color .3s; }
     .nav-links a:hover { color:var(--gold); }
+    .nav-links a.nav-highlight { color:var(--gold); border:1px solid rgba(232,184,109,.45); padding:.35rem .75rem; text-shadow:0 0 8px rgba(232,184,109,.35); }
+    .nav-links a.nav-highlight:hover { color:#080b10; background:var(--gold); text-shadow:none; }
 
     /* ── HERO ───────────────────────────────── */
     #hero {

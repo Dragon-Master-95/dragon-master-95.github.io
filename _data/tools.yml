@@ -7,7 +7,13 @@
 # repos: public GitHub repositories to showcase. Add, remove or reorder freely.
 #   Fields: name, tag, description, url, language
 
-web_tools: []
+web_tools:
+  - name: "UV Coverage Calculator"
+    tag: "Radio Interferometry"
+    description: "Simulate Earth-rotation synthesis: plot uv tracks for your own array layout, source and observing window, and see the resulting synthesized beam."
+    url: "/tools/uv-coverage.html"
+    status: "Live"
+
 #  - name: "Example Tool"
 #    tag: "RF"
 #    description: "One-line description of what the tool does."
