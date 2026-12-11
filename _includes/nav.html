@@ -2,7 +2,10 @@
   <div class="nav-logo">
     <a href="/">H<span>.</span>A<span>.</span> Tanti</a>
   </div>
-  <ul class="nav-links">
+  <button class="nav-toggle" id="navToggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks">
+    <span></span><span></span><span></span>
+  </button>
+  <ul class="nav-links" id="navLinks">
     {% for link in site.data.nav.links %}
     <li><a href="{{ link.href }}"{% if link.highlight %} class="nav-highlight"{% endif %}>{{ link.label }}</a></li>
     {% endfor %}

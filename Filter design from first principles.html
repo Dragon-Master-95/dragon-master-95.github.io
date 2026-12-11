@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filter design from first principles</title>
+<meta name="claude:search" content="A long beginner-to-advanced course on RF and microwave filter design with numbered equations. It starts with decibels, impedance and resonance, then covers Butterworth and Chebyshev prototypes, scaling and transformations, transmission lines and microstrip, Richards and Kuroda stub filters, stepped-impedance and coupled-line filters, and multi-mode resonators for multi-band filters. Interactive plots let readers change orders, resonators and component values. It reads like an illustrated engineering textbook chapter.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday learning: a patient textbook that grows from basics to research
+   IDEA an illustrated engineering textbook chapter: numbered equations, figures, worked examples, margin notes
+   PICTURE a live specification mask with a filter response the reader pushes through it
+   COLOUR white ground, ink #10131a, prussian #0b4f8a for signals that pass, carmine #c1121f for what is rejected
+   TYPE Literata for reading and headings, Inter for figures, labels and controls
+   LAYOUT title and course map across the top, live figure beneath; reading column with figures beside text; stacks under 860px */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e7e9ef);--mute:light-dark(#596070,#9ca3b4);--rule:light-dark(#dde1e8,#2b303b);--soft:light-dark(#f3f5f8,#171b23);--pru:light-dark(#0b4f8a,#72b4ff);--car:light-dark(#c1121f,#ff6670);--cu:light-dark(#b8742a,#e0a35c);--note:light-dark(#fbf3e6,#231e14);--ok:light-dark(#1d6b3a,#5fd08c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:70px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Literata,Georgia,serif;overflow-x:clip}
+h1,h2,h3{font-family:Literata,Georgia,serif;line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(28px,3.3vw,38px);margin:0 0 6px}
+h3{font-size:22px;margin:34px 0 10px;letter-spacing:-.01em}
+p{margin:0 0 14px}
+.band{padding:clamp(30px,4.4vw,64px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+.read{max-width:740px}
+.ui,label,button,select,input,.cap,table,.nav,.lvl{font-family:Inter,system-ui,sans-serif}
+.cap{font-size:14px;color:var(--mute);margin-top:6px}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+svg text{font-family:Inter,system-ui,sans-serif;font-size:13px;fill:var(--ink)}
+mjx-container[display=true]{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>window.MathJax={tex:{tags:'ams',inlineMath:[['$','$'],['\\(','\\)']]},chtml:{scale:1}};</script>
+</head>
+<body>
+
+<style>
+.hero{border-bottom:1px solid var(--rule)}
+.hero h1{font-size:clamp(36px,4.8vw,54px);max-width:18ch}
+.lede{font-size:19px;max-width:64ch;margin:14px 0 22px}
+.hg{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:26px;align-items:start}
+.panel{background:var(--soft);border:1px solid var(--rule);border-radius:6px;padding:16px}
+.ctl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center;font-size:15px}
+.ctl output{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;height:32px;accent-color:var(--pru)}
+select,input[type=number]{font-size:16px;padding:7px 9px;border:1px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink);min-height:44px;width:100%}
+.verdict{font:600 20px Inter,system-ui,sans-serif;margin:12px 0 4px}
+.verdict.ok{color:var(--ok)}.verdict.no{color:var(--car)}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font:13px Inter,system-ui,sans-serif;margin:0 0 4px}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+#hero{min-height:420px}
+.map{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;margin:26px 0 0;font-family:Inter,system-ui,sans-serif}
+.map a{display:block;padding:12px 12px 12px 0;border-top:4px solid var(--pru);color:var(--ink);text-decoration:none;font-size:14px}
+.map a:nth-child(3){border-color:color-mix(in srgb,var(--pru) 50%,var(--car))}.map a:nth-child(4),.map a:nth-child(5){border-color:var(--car)}
+.map b{display:block;font-size:16px;margin:4px 0 2px}
+.map span{color:var(--mute);font-size:13px}
+@media(max-width:860px){.hg{grid-template-columns:minmax(0,1fr)}#hero{min-height:330px}.map{grid-template-columns:minmax(0,1fr)}.map a{padding:8px 0}}
+</style>
+<header class="band hero">
+ <div class="wrap">
+  <h1>Filter design, from first principles to multi-band microwave filters</h1>
+  <p class="lede">A complete course in five parts. It starts with what a decibel is and why a coil and a capacitor “prefer” different frequencies. It ends with the multi-mode resonators used in today’s multi-band RF front ends. Every equation is numbered, every figure is computed from the circuit it shows, and each part builds only on the parts before it.</p>
+  <div class="hg">
+   <div>
+    <div class="leg"><span><i style="background:var(--pru)"></i>Filter response (loss in dB)</span><span><i style="background:var(--car);opacity:.35;height:10px"></i>Forbidden region of the specification</span></div>
+    <div class="fig" id="hero"><svg id="heros" role="img" aria-label="Filter response against a specification mask"></svg></div>
+    <p class="cap">A lowpass specification: at most 0.5 dB loss up to the cutoff ω/ω<sub>c</sub> = 1, at least 40 dB rejection from 1.6 ω<sub>c</sub>. Raise the order until the curve clears the red regions.</p>
+   </div>
+   <div class="panel ui">
+    <div class="ctl">
+     <label for="hn">Order n</label><input id="hn" type="range" min="1" max="10" value="3"><output id="hno">3</output>
+    </div>
+    <label style="display:grid;gap:4px;font-size:14px;margin-top:8px">Response family<select id="ht"><option value="butter">Butterworth (maximally flat)</option><option value="cheb" selected>Chebyshev, 0.5 dB ripple</option></select></label>
+    <div class="verdict" id="hv">–</div>
+    <p class="cap" id="hd" style="font-size:14px"></p>
+    <p class="cap" style="font-size:14px">This is the whole game of filter design in one picture: choose a response family and an order that meet the specification, then build it. Part II shows how to calculate the order instead of guessing it.</p>
+   </div>
+  </div>
+  <nav class="map" aria-label="Course map">
+   <a href="#p1"><span>Part I · Beginner</span><b>Foundations</b>dB, S-parameters, impedance, resonance</a>
+   <a href="#p2"><span>Part II · Core</span><b>Lumped filters</b>Prototypes, scaling, transformations</a>
+   <a href="#p3"><span>Part III · Intermediate</span><b>Transmission lines</b>Electrical length, stubs, microstrip</a>
+   <a href="#p4"><span>Part IV · Advanced</span><b>Distributed filters</b>Richards, Kuroda, stepped-Z, coupled lines</a>
+   <a href="#p5"><span>Part V · Research</span><b>Multi-band filters</b>Multi-mode resonators and beyond</a>
+  </nav>
+ </div>
+</header>
+
+<style>
+.nav{display:flex;gap:4px 18px;padding:10px max(5vw,16px);border-bottom:1px solid var(--rule);background:var(--bg);font-size:14px;white-space:nowrap}
+.nav a{color:var(--pru);text-decoration:none;padding:6px 0;flex:none}
+.nav a:hover{text-decoration:underline}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.part{border-top:1px solid var(--rule)}
+.lvl{font-size:14px;color:var(--car);font-weight:600;margin:0 0 8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:30px;align-items:start}
+.two.r{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media(max-width:860px){.two,.two.r{grid-template-columns:minmax(0,1fr)}}
+.note{background:var(--note);border-left:3px solid var(--cu);padding:12px 16px;margin:16px 0;font-size:16px}
+.note b:first-child{font-family:Inter,system-ui,sans-serif;font-size:14px}
+.key{background:var(--soft);border-left:3px solid var(--pru);padding:12px 16px;margin:16px 0;font-size:16px}
+.key b:first-child{font-family:Inter,system-ui,sans-serif;font-size:14px}
+.ex{border:1px solid var(--rule);border-radius:6px;padding:14px 16px;margin:18px 0}
+.ex>b:first-child{font-family:Inter,system-ui,sans-serif;font-size:15px;color:var(--pru);display:block;margin-bottom:6px}
+table.t{border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums;width:100%;margin:8px 0}
+table.t th,table.t td{padding:6px 10px;text-align:left;border-bottom:1px solid var(--rule);vertical-align:top}
+table.t th{font-weight:600;border-bottom:1.5px solid var(--ink)}
+table.t td.n,table.t th.n{text-align:right;white-space:nowrap}
+.sch{border:1px solid var(--rule);border-radius:6px;padding:4px;margin:8px 0}
+.sch path,.sch line,.sch circle{stroke:var(--ink);fill:none;stroke-width:1.6}
+.sch .dot{fill:var(--ink)}
+.sch text.v{fill:var(--mute)}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.mini .fig{min-height:150px}
+@media(max-width:700px){.mini{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.out{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:10px 0;font-family:Inter,system-ui,sans-serif}
+.out div{font-size:12px;color:var(--mute);border-top:2px solid var(--pru);padding-top:4px}
+.out b{display:block;font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+</style>
+<nav class="nav scroll" aria-label="Sections"><a href="#p1">I Foundations</a><a href="#p2">II Lumped filters</a><a href="#p3">III Transmission lines</a><a href="#p4">IV Distributed filters</a><a href="#p5">V Multi-band filters</a><a href="#glossary">Glossary</a><a href="#refs">References</a></nav>
+
+<!-- ================= PART I ================= -->
+<section class="band part" id="p1">
+ <div class="wrap">
+  <p class="lvl">Part I · Beginner</p>
+  <h2>Foundations: what a filter does and how to describe it</h2>
+  <div class="two r">
+   <div class="read">
+    <h3 style="margin-top:14px">1. A filter is a frequency sieve</h3>
+    <p>Any signal, whether music, a Wi-Fi packet or a radar pulse, can be thought of as a sum of sine waves of different frequencies. A <b>filter</b> is a circuit that lets some of those frequencies through and blocks the rest, like a sieve that keeps the stones and lets the sand fall.</p>
+    <p>A modern phone shows why this matters. It must listen to 4G, 5G, Wi-Fi and Bluetooth bands that sit only a few hundred megahertz apart, while transmitters nearby shout at much higher power. Without filters, every receiver would be deafened by its neighbours. Filters also clean up a transmitter’s harmonics, help match impedances, and keep out-of-band noise from reaching sensitive amplifiers.</p>
+    <p>There are four basic shapes, named after what they pass:</p>
+   </div>
+   <div>
+    <div class="mini" aria-label="The four basic filter responses">
+     <div><div class="fig"><svg id="m-lp"></svg></div><p class="cap"><b>Lowpass</b>: passes below f<sub>c</sub></p></div>
+     <div><div class="fig"><svg id="m-hp"></svg></div><p class="cap"><b>Highpass</b>: passes above f<sub>c</sub></p></div>
+     <div><div class="fig"><svg id="m-bp"></svg></div><p class="cap"><b>Bandpass</b>: passes a band around f<sub>0</sub></p></div>
+     <div><div class="fig"><svg id="m-bs"></svg></div><p class="cap"><b>Bandstop</b>: rejects a band</p></div>
+    </div>
+    <p class="cap">Transmission in dB (0 dB = everything passes), against frequency.</p>
+   </div>
+  </div>
+
+  <div class="read">
+   <h3>2. Decibels: the language of filters</h3>
+   <p>Filters deal with ratios that range from “almost everything” to “one part in a million”, so engineers use a logarithmic unit, the <b>decibel</b>. For a ratio of powers or of voltages:</p>
+   \begin{equation}\label{eq:db}
+    G_{\text{dB}} = 10\log_{10}\frac{P_{\text{out}}}{P_{\text{in}}} = 20\log_{10}\frac{|V_{\text{out}}|}{|V_{\text{in}}|}
+   \end{equation}
+   <p>The factor is 20 for voltages because power goes as voltage squared. A few values are worth memorising: −3 dB is half the power, −10 dB is a tenth, −20 dB a hundredth, −40 dB one ten-thousandth. Every extra 10 dB of rejection divides the unwanted power by ten again.</p>
+  </div>
+
+  <div class="two" style="margin-top:6px">
+   <div class="read">
+    <h3>3. S-parameters: what we measure</h3>
+    <p>At radio frequencies we cannot easily measure voltages directly, so we measure waves. A filter is a <b>two-port</b>: a wave goes into port 1, part of it comes back (reflected), part of it reaches port 2 (transmitted), and in a real filter a little is turned into heat. The <b>scattering parameters</b> describe this:</p>
+    \begin{equation}\label{eq:s}
+     S_{11}=\frac{b_1}{a_1}\Big|_{a_2=0},\qquad S_{21}=\frac{b_2}{a_1}\Big|_{a_2=0}
+    \end{equation}
+    <p>Here $a$ is an incoming wave and $b$ an outgoing one. Two named quantities come from these, and you will meet them in every datasheet:</p>
+    \begin{equation}\label{eq:ilrl}
+     \text{IL} = -20\log_{10}|S_{21}|,\qquad \text{RL} = -20\log_{10}|S_{11}|
+    \end{equation}
+    <p>The <b>insertion loss</b> (IL) is how much the filter attenuates a signal. The <b>return loss</b> (RL) is how well matched it is: big RL means little reflection. For a lossless filter no energy disappears, so</p>
+    \begin{equation}\label{eq:lossless}
+     |S_{11}|^2+|S_{21}|^2=1
+    \end{equation}
+    <p>That is why the reflection is large wherever the filter rejects. In a passive filter, the energy it blocks is mostly reflected back toward the source, not absorbed. (Part V shows filters designed to absorb it instead.)</p>
+   </div>
+   <div>
+    <div class="sch" style="padding:10px"><svg viewBox="0 0 460 170" width="100%" role="img" aria-label="Two-port with incident, reflected and transmitted waves">
+     <rect x="170" y="40" width="120" height="90" rx="6" fill="var(--soft)" stroke="var(--ink)"/><text x="230" y="90" text-anchor="middle" style="font-size:15px">Filter</text>
+     <line x1="20" y1="60" x2="160" y2="60" stroke="var(--pru)" stroke-width="2.5"/><path d="M152 54 L164 60 L152 66" fill="none" stroke="var(--pru)" stroke-width="2.5"/><text x="30" y="50">a₁ incident</text>
+     <line x1="160" y1="110" x2="20" y2="110" stroke="var(--car)" stroke-width="2.5"/><path d="M28 104 L16 110 L28 116" fill="none" stroke="var(--car)" stroke-width="2.5"/><text x="30" y="135">b₁ reflected (S₁₁)</text>
+     <line x1="300" y1="85" x2="440" y2="85" stroke="var(--pru)" stroke-width="2.5"/><path d="M432 79 L444 85 L432 91" fill="none" stroke="var(--pru)" stroke-width="2.5"/><text x="310" y="75">b₂ transmitted (S₂₁)</text>
+     <text x="170" y="30">port 1</text><text x="250" y="30">port 2</text></svg></div>
+    <div class="key"><b>Specification checklist.</b> A filter spec lists the passband (edges, maximum insertion loss or ripple, minimum return loss), the stopband (edges, minimum rejection), the terminating impedance (usually 50 Ω), and practical limits: size, power, cost and technology. The skirt between passband and stopband is the <i>transition band</i>; how narrow it is measures <i>selectivity</i>.</div>
+   </div>
+  </div>
+
+  <div class="two r">
+   <div class="read">
+    <h3>4. Impedance: why L and C “prefer” different frequencies</h3>
+    <p>A resistor resists current equally at all frequencies. Inductors and capacitors do not. With $\omega = 2\pi f$ the angular frequency and $j=\sqrt{-1}$ marking a 90° phase shift, their impedances are</p>
+    \begin{equation}\label{eq:zlc}
+     Z_R=R,\qquad Z_L=j\omega L,\qquad Z_C=\frac{1}{j\omega C}
+    \end{equation}
+    <p>An inductor is nearly a short at low frequency and nearly an open at high frequency. A capacitor is the opposite. Put them in the right places and you can steer each frequency where you want it.</p>
+    <p>The simplest filter is a voltage divider made of a resistor and a capacitor. The output is taken across the capacitor:</p>
+    \begin{equation}\label{eq:rc}
+     H(j\omega)=\frac{V_{\text{out}}}{V_{\text{in}}}=\frac{Z_C}{R+Z_C}=\frac{1}{1+j\omega RC},\qquad f_c=\frac{1}{2\pi RC}
+    \end{equation}
+    <p>At $f_c$ the magnitude is $1/\sqrt2$, which is −3 dB. Far above $f_c$ the response falls by a factor of ten for every factor of ten in frequency: <b>−20 dB per decade</b>. Try the sliders: changing R or C only slides the curve sideways. The <i>shape</i> stays the same. To get a steeper skirt you need more reactive elements, and that is the idea of filter <b>order</b>.</p>
+   </div>
+   <div>
+    <div class="panel ui">
+     <div class="ctl">
+      <label for="rcR">R</label><input id="rcR" type="range" min="1" max="4" step="0.01" value="3"><output id="rcRo"></output>
+      <label for="rcC">C</label><input id="rcC" type="range" min="-12" max="-6" step="0.01" value="-8"><output id="rcCo"></output>
+     </div>
+     <div class="out"><div>Cutoff f<sub>c</sub><b id="rcf">–</b></div><div>Slope above f<sub>c</sub><b>−20 dB/dec</b></div></div>
+    </div>
+    <div class="fig" style="margin-top:10px"><svg id="rcs" role="img" aria-label="RC lowpass response"></svg></div>
+    <p class="cap">|H| of the RC divider in dB. Dashed line: the −3 dB cutoff.</p>
+   </div>
+  </div>
+
+  <div class="two r">
+   <div class="read">
+    <h3>5. Resonance: the heart of every bandpass filter</h3>
+    <p>Put an inductor and a capacitor together and something special happens at one frequency: their reactances cancel. This is <b>resonance</b>, the electrical cousin of a child’s swing, which builds up a large motion if you push it at just the right rhythm.</p>
+    \begin{equation}\label{eq:f0}
+     \omega_0 L=\frac{1}{\omega_0 C}\quad\Longrightarrow\quad f_0=\frac{1}{2\pi\sqrt{LC}}
+    \end{equation}
+    <p>A series LC is a short circuit at $f_0$, so it passes the signal. A parallel LC is an open circuit at $f_0$. How sharp the resonance is depends on the <b>quality factor</b> $Q$, the ratio of energy stored to energy lost per cycle. For a resonator loaded by resistances it sets the bandwidth:</p>
+    \begin{equation}\label{eq:q}
+     Q=\frac{f_0}{\Delta f_{3\,\text{dB}}},\qquad Q_{\text{series}}=\frac{\omega_0 L}{R_{\text{total}}}
+    \end{equation}
+    <p>In the widget, a series LC sits between two 50 Ω ports with a small loss resistance $r$. Larger L with smaller C keeps $f_0$ but raises Q and narrows the band. The loss resistance lowers the peak: that is <b>insertion loss caused by finite unloaded Q</b>, the main loss mechanism in real filters.</p>
+    <div class="note"><b>Three kinds of Q.</b> <i>Unloaded</i> Q (Q<sub>u</sub>) counts only the resonator’s own losses (metal, dielectric, radiation). <i>External</i> Q (Q<sub>e</sub>) counts the energy leaking to the ports. <i>Loaded</i> Q combines both: 1/Q<sub>L</sub> = 1/Q<sub>u</sub> + 1/Q<sub>e</sub>. Designers set Q<sub>e</sub> to get the bandwidth and want Q<sub>u</sub> as high as possible to keep loss low.</div>
+   </div>
+   <div>
+    <div class="panel ui">
+     <div class="ctl">
+      <label for="lcL">L</label><input id="lcL" type="range" min="0" max="2" step="0.01" value="1"><output id="lcLo"></output>
+      <label for="lcr">r</label><input id="lcr" type="range" min="0" max="20" step="0.1" value="2"><output id="lcro"></output>
+     </div>
+     <div class="out"><div>f<sub>0</sub><b id="lcf">–</b></div><div>Loaded Q<b id="lcq">–</b></div><div>Peak loss<b id="lcil">–</b></div></div>
+    </div>
+    <div class="fig" style="margin-top:10px"><svg id="lcs" role="img" aria-label="Series LC resonator response"></svg></div>
+    <p class="cap">|S<sub>21</sub>| of a series LC between 50 Ω ports. C is chosen so that f<sub>0</sub> stays at 100 MHz.</p>
+   </div>
+  </div>
+
+  <div class="read">
+   <h3>6. Order: why one element is not enough</h3>
+   <p>Each reactive element adds one “pole” to the response and another 20 dB/decade to the skirt. A filter with $n$ reactive elements in a ladder (alternating series and shunt branches) is an <b>n-th order</b> filter. Its stopband falls as</p>
+   \begin{equation}\label{eq:slope}
+    \text{slope}\approx -20\,n\ \text{dB/decade}=-6\,n\ \text{dB/octave}
+   \end{equation}
+   <p>The real question is <i>which</i> values to give the n elements so that the passband is also well behaved. That is what Part II answers.</p>
+  </div>
+ </div>
+</section>
+
+<!-- ================= PART II ================= -->
+<section class="band part" id="p2">
+ <div class="wrap">
+  <p class="lvl">Part II · Core</p>
+  <h2>Lumped filters: prototypes, scaling and transformations</h2>
+  <div class="two r">
+   <div class="read">
+    <h3 style="margin-top:14px">7. The insertion-loss method</h3>
+    <p>Classical filter design starts from the response, not the circuit. We describe the filter by its <b>power loss ratio</b>, the available source power divided by the power delivered to the load:</p>
+    \begin{equation}\label{eq:plr}
+     P_{LR}=\frac{1}{|S_{21}|^2}=1+\frac{M(\omega^2)}{N(\omega^2)}
+    \end{equation}
+    <p>Choosing $M/N$ as a polynomial in $\omega^2$ guarantees that a ladder of L and C can realise it. Two choices dominate practice.</p>
+    <p><b>Butterworth (maximally flat).</b> The response is as flat as mathematically possible at DC:</p>
+    \begin{equation}\label{eq:bw}
+     P_{LR}=1+\left(\frac{\omega}{\omega_c}\right)^{2n}
+    \end{equation}
+    <p><b>Chebyshev (equal ripple).</b> The passband ripples between 0 and $L_r$ dB, which buys a much steeper skirt for the same order:</p>
+    \begin{equation}\label{eq:ch}
+     P_{LR}=1+\varepsilon^2\,T_n^2\!\left(\frac{\omega}{\omega_c}\right),\qquad \varepsilon^2=10^{L_r/10}-1
+    \end{equation}
+    <p>where $T_n$ is the Chebyshev polynomial, defined by</p>
+    \begin{equation}\label{eq:tn}
+     T_n(x)=\begin{cases}\cos(n\cos^{-1}x), & |x|\le 1\\ \cosh(n\cosh^{-1}x), & |x|\gt 1\end{cases}
+    \end{equation}
+    <p>Inside the passband $T_n$ wiggles between −1 and 1, which produces the ripple. Outside it grows like $2^{n-1}x^n$, which gives the extra steepness. Other families exist: <i>elliptic</i> filters ripple in both bands and add transmission zeros for the sharpest possible skirt, and <i>Bessel</i> filters trade selectivity for a nearly constant group delay. The method below is the same for all of them; only the tables change.</p>
+   </div>
+   <div>
+    <div class="leg"><span><i style="background:var(--pru)"></i>Butterworth</span><span><i style="background:var(--car)"></i>Chebyshev 0.5 dB</span></div>
+    <div class="fig" style="min-height:330px"><svg id="cmp" role="img" aria-label="Butterworth and Chebyshev responses for the same order"></svg></div>
+    <div class="panel ui" style="margin-top:8px"><div class="ctl"><label for="cn">Order n</label><input id="cn" type="range" min="1" max="9" value="5"><output id="cno">5</output></div>
+    <div class="out"><div>Rejection at 2ω<sub>c</sub>, Butterworth<b id="cb">–</b></div><div>Rejection at 2ω<sub>c</sub>, Chebyshev<b id="cc">–</b></div></div></div>
+   </div>
+  </div>
+
+  <div class="read">
+   <h3>8. How many elements? Order from the specification</h3>
+   <p>Suppose the stopband starts at $\omega_s$ and needs at least $A_s$ dB of rejection. Solving \eqref{eq:bw} and \eqref{eq:ch} for $n$ gives the minimum order (round up):</p>
+   \begin{equation}\label{eq:nbw}
+    n_{\text{Butterworth}}\ \ge\ \frac{\log_{10}\!\left(10^{A_s/10}-1\right)}{2\log_{10}(\omega_s/\omega_c)}
+   \end{equation}
+   \begin{equation}\label{eq:nch}
+    n_{\text{Chebyshev}}\ \ge\ \frac{\cosh^{-1}\!\sqrt{\left(10^{A_s/10}-1\right)/\left(10^{L_r/10}-1\right)}}{\cosh^{-1}(\omega_s/\omega_c)}
+   \end{equation}
+   <div class="ex"><b>Worked example</b>40 dB rejection at twice the cutoff. Butterworth: \eqref{eq:nbw} gives 6.64, so n = 7. Chebyshev 0.5 dB: \eqref{eq:nch} gives 4.75, so n = 5. Two fewer components for 0.5 dB of passband ripple, a typical trade.</div>
+
+   <h3>9. The lowpass prototype and its g-values</h3>
+   <p>Rather than solving for L and C every time, we solve once for a <b>normalized lowpass prototype</b>: source resistance 1 Ω, cutoff 1 rad/s. The element values, called <b>g-values</b>, are tabulated, or computed in closed form. For Butterworth:</p>
+   \begin{equation}\label{eq:gbw}
+    g_0=g_{n+1}=1,\qquad g_k=2\sin\frac{(2k-1)\pi}{2n},\quad k=1,\dots,n
+   \end{equation}
+   <p>For Chebyshev with ripple $L_r$ dB:</p>
+   \begin{equation}\label{eq:gch}
+    \beta=\ln\coth\frac{L_r}{17.37},\quad \gamma=\sinh\frac{\beta}{2n},\quad a_k=\sin\frac{(2k-1)\pi}{2n},\quad b_k=\gamma^2+\sin^2\frac{k\pi}{n}
+   \end{equation}
+   \begin{equation}\label{eq:gch2}
+    g_1=\frac{2a_1}{\gamma},\qquad g_k=\frac{4a_{k-1}a_k}{b_{k-1}\,g_{k-1}},\qquad g_{n+1}=\begin{cases}1 & n\ \text{odd}\\ \coth^2(\beta/4) & n\ \text{even}\end{cases}
+   \end{equation}
+   <p>The g-values alternate between shunt capacitors and series inductors along a ladder. $g_0$ is the source and $g_{n+1}$ the load. For even-order Chebyshev filters the load is not equal to the source, a detail that is easy to miss.</p>
+  </div>
+  <div class="scroll"><table class="t" id="gtable" style="max-width:900px"></table></div>
+  <p class="cap">g-values computed from \eqref{eq:gbw}–\eqref{eq:gch2}. Rows marked B are Butterworth; rows marked C are 0.5 dB Chebyshev.</p>
+
+  <div class="read">
+   <h3>10. Scaling to real frequencies and impedances</h3>
+   <p>Two simple substitutions turn the prototype into a real filter with cutoff $\omega_c$ and system impedance $R_0$ (for example 50 Ω):</p>
+   \begin{equation}\label{eq:scale}
+    L_k=\frac{R_0\,g_k}{\omega_c},\qquad C_k=\frac{g_k}{R_0\,\omega_c},\qquad R_S=R_0,\ R_L=R_0\,g_{n+1}
+   \end{equation}
+   <p>Dividing by $\omega_c$ is <b>frequency scaling</b>: it slides the response along the frequency axis. Multiplying L by $R_0$ and dividing C by $R_0$ is <b>impedance scaling</b>: it changes the impedance level without changing the shape, because time constants like $RC$ and $L/R$ stay the same.</p>
+
+   <h3>11. Lowpass into highpass, bandpass and bandstop</h3>
+   <p>Every other filter shape is a lowpass prototype seen through a frequency transformation. We replace the normalized frequency $\Omega$ of the prototype by a function of the real frequency $\omega$:</p>
+   \begin{equation}\label{eq:hpmap}
+    \text{highpass:}\quad \Omega=-\frac{\omega_c}{\omega}
+   \end{equation}
+   \begin{equation}\label{eq:bpmap}
+    \text{bandpass:}\quad \Omega=\frac{1}{\Delta}\left(\frac{\omega}{\omega_0}-\frac{\omega_0}{\omega}\right),\qquad \omega_0=\sqrt{\omega_1\omega_2},\quad \Delta=\frac{\omega_2-\omega_1}{\omega_0}
+   \end{equation}
+   \begin{equation}\label{eq:bsmap}
+    \text{bandstop:}\quad \Omega=\Delta\left(\frac{\omega}{\omega_0}-\frac{\omega_0}{\omega}\right)^{-1}
+   \end{equation}
+   <p>Here $\Delta$ is the <b>fractional bandwidth</b> and $\omega_0$ the geometric centre of the band edges $\omega_1$ and $\omega_2$. Each mapping turns every element into something new:</p>
+  </div>
+  <div class="scroll"><table class="t" style="max-width:980px">
+   <thead><tr><th>Prototype element</th><th>Highpass</th><th>Bandpass</th><th>Bandstop</th></tr></thead>
+   <tbody>
+    <tr><td>Series inductor $g_k$</td><td>Series C $=\dfrac{1}{R_0\omega_c g_k}$</td><td>Series LC: $L=\dfrac{g_kR_0}{\omega_0\Delta}$, $C=\dfrac{\Delta}{\omega_0 g_kR_0}$</td><td>Parallel LC in series arm: $L=\dfrac{g_k\Delta R_0}{\omega_0}$, $C=\dfrac{1}{\omega_0 g_k\Delta R_0}$</td></tr>
+    <tr><td>Shunt capacitor $g_k$</td><td>Shunt L $=\dfrac{R_0}{\omega_c g_k}$</td><td>Parallel LC to ground: $L=\dfrac{\Delta R_0}{\omega_0 g_k}$, $C=\dfrac{g_k}{\omega_0\Delta R_0}$</td><td>Series LC to ground: $L=\dfrac{R_0}{\omega_0 g_k\Delta}$, $C=\dfrac{g_k\Delta}{\omega_0 R_0}$</td></tr>
+   </tbody></table></div>
+  <div class="read">
+   <p>Each new LC pair resonates exactly at $\omega_0$, which makes a quick arithmetic check. For a narrow band, the bandpass mapping \eqref{eq:bpmap} is the same as writing $s_L=(s^2+\omega_0^2)/(2s)$ with a lowpass design frequency equal to <i>half</i> the bandwidth. That is the form used in many course notes.</p>
+  </div>
+
+  <div class="ex">
+   <b>Worked example: 3rd-order 0.5 dB Chebyshev bandpass, 1 GHz centre, 100 MHz wide, 50 Ω</b>
+   <div class="two">
+    <div><p>From the table: $g_1=1.5963$, $g_2=1.0967$, $g_3=1.5963$, $g_4=1$. With $\Delta=0.1$ and $\omega_0=2\pi\times10^9$ the table above gives the components shown. Notice the series branch: a big inductor and a tiny capacitor. Narrow-band lumped filters always end up with awkward values like this, which is one reason microwave engineers switch to resonators and transmission lines.</p>
+     <div class="sch scroll" id="s-bp"></div></div>
+    <div><div class="fig" style="min-height:300px"><svg id="c-bp" role="img" aria-label="Bandpass example response"></svg></div><p class="cap">|S<sub>21</sub>| (blue) and |S<sub>11</sub>| (red) of the circuit on the left.</p></div>
+   </div>
+  </div>
+
+  <div class="read">
+   <h3>12. When lumped elements stop working</h3>
+   <p>The equations above assume ideal parts. Real inductors have capacitance between their turns and real capacitors have lead inductance, so every part has a <b>self-resonant frequency</b> above which it behaves like its opposite. Their Q also falls with frequency. A useful rule: once a component approaches about a tenth of a wavelength in size, treat it as a transmission line rather than a lumped element. At 1 GHz on a typical circuit board that is about 15 mm; at 10 GHz about 1.5 mm. Above a few gigahertz, filters are therefore made from <b>distributed</b> elements: carefully sized pieces of transmission line. Part III gives you the tools to understand them.</p>
+  </div>
+ </div>
+</section>
+
+<!-- ================= PART III ================= -->
+<section class="band part" id="p3">
+ <div class="wrap">
+  <p class="lvl">Part III · Intermediate</p>
+  <h2>Transmission lines: turning length into inductance and capacitance</h2>
+  <div class="two r">
+   <div class="read">
+    <h3 style="margin-top:14px">13. Electrical length</h3>
+    <p>On a transmission line a signal travels as a wave with a finite speed. What matters for a filter is how much of a wavelength a piece of line represents, its <b>electrical length</b>:</p>
+    \begin{equation}\label{eq:theta}
+     \theta=\beta\ell=\frac{2\pi}{\lambda_g}\,\ell,\qquad \lambda_g=\frac{c}{f\sqrt{\varepsilon_{\text{eff}}}}
+    \end{equation}
+    <p>$\lambda_g$ is the guided wavelength and $\varepsilon_{\text{eff}}$ the effective dielectric constant the wave sees. Because $\theta$ is proportional to frequency, a fixed physical length is “short” at low frequency and “long” at high frequency.</p>
+
+    <h3>14. The most important formula in microwave engineering</h3>
+    <p>A line of characteristic impedance $Z_0$ and electrical length $\theta$, terminated in a load $Z_L$, presents at its input</p>
+    \begin{equation}\label{eq:zin}
+     Z_{\text{in}}=Z_0\,\frac{Z_L+jZ_0\tan\theta}{Z_0+jZ_L\tan\theta}
+    \end{equation}
+    <p>Three special cases are the building blocks of every distributed filter:</p>
+    \begin{equation}\label{eq:stubs}
+     Z_{\text{short}}=jZ_0\tan\theta,\qquad Z_{\text{open}}=-jZ_0\cot\theta,\qquad Z_{\text{in}}\big|_{\theta=90^\circ}=\frac{Z_0^2}{Z_L}
+    \end{equation}
+    <p>A <b>short-circuited stub</b> shorter than λ/4 looks like an inductor. An <b>open stub</b> shorter than λ/4 looks like a capacitor. A quarter-wave line <b>inverts</b> impedance: a short becomes an open and vice versa. The plot shows the catch: a stub behaves like an L or C only near its design frequency, and its reactance repeats every half wavelength. That periodicity is why distributed filters have spurious passbands at higher frequencies.</p>
+   </div>
+   <div>
+    <div class="leg"><span><i style="background:var(--pru)"></i>Shorted stub X/Z₀ = tan θ</span><span><i style="background:var(--mute)"></i>Ideal inductor ωL</span><span><i style="background:var(--car)"></i>Open stub X/Z₀ = −cot θ</span></div>
+    <div class="fig" style="min-height:330px"><svg id="stub" role="img" aria-label="Reactance of short and open stubs against frequency"></svg></div>
+    <p class="cap">Normalized reactance of stubs that are λ/8 long at f₁ (θ = 45°). The stubs match an inductor and a capacitor near f₁ but repeat every 4 f₁.</p>
+   </div>
+  </div>
+
+  <div class="two r">
+   <div class="read">
+    <h3>15. ABCD matrices: how every plot on this page is computed</h3>
+    <p>A two-port can be described by an $ABCD$ (transmission) matrix relating input voltage and current to output voltage and current. Its big advantage is that a <b>cascade is just a matrix product</b>. The building blocks are</p>
+    \begin{equation}\label{eq:abcd}
+     \begin{bmatrix}1 & Z\\ 0 & 1\end{bmatrix}_{\text{series }Z},\quad
+     \begin{bmatrix}1 & 0\\ Y & 1\end{bmatrix}_{\text{shunt }Y},\quad
+     \begin{bmatrix}\cos\theta & jZ_0\sin\theta\\ jY_0\sin\theta & \cos\theta\end{bmatrix}_{\text{line}}
+    \end{equation}
+    <p>Multiply them in order, then convert to S-parameters for source and load resistances $R_1$, $R_2$:</p>
+    \begin{equation}\label{eq:s21}
+     S_{21}=\frac{2\sqrt{R_1R_2}}{AR_2+B+CR_1R_2+DR_1}
+    \end{equation}
+    <p>This is how circuit simulators analyse ladders, and it is what this page does in your browser.</p>
+
+    <h3>16. Microstrip: transmission lines on a circuit board</h3>
+    <p>The most common planar line is <b>microstrip</b>: a copper strip of width $W$ on a dielectric of thickness $h$ and permittivity $\varepsilon_r$, with a ground plane underneath. Some field lines run in the air above, so the wave sees an effective permittivity between 1 and $\varepsilon_r$:</p>
+    \begin{equation}\label{eq:eeff}
+     \varepsilon_{\text{eff}}=\frac{\varepsilon_r+1}{2}+\frac{\varepsilon_r-1}{2}\,\frac{1}{\sqrt{1+12h/W}}
+    \end{equation}
+    \begin{equation}\label{eq:z0ms}
+     Z_0=\begin{cases}\dfrac{60}{\sqrt{\varepsilon_{\text{eff}}}}\ln\!\left(\dfrac{8h}{W}+\dfrac{W}{4h}\right), & W/h\le1\\[2ex]
+     \dfrac{120\pi}{\sqrt{\varepsilon_{\text{eff}}}\,\left[W/h+1.393+0.667\ln(W/h+1.444)\right]}, & W/h\ge1\end{cases}
+    \end{equation}
+    <p>Wide strips have low impedance; narrow strips high impedance. Practical boards make roughly 15 Ω to 150 Ω, and this range limits which filter designs can actually be built. The <a href="https://claude.ai/artifact/PGL3FDPUoWdm9817nAVJYx">companion toolkit</a> inverts \eqref{eq:z0ms} to give the width for a chosen impedance. Other planar lines matter too. A <b>coupled line</b> is two strips side by side. A <b>slotline</b> is a slot etched in the ground plane; it has high impedance and naturally carries balanced (differential) signals.</p>
+   </div>
+   <div>
+    <div class="sch" style="padding:10px"><svg viewBox="0 0 440 230" width="100%" role="img" aria-label="Microstrip cross-section with field lines">
+     <rect x="20" y="130" width="400" height="60" fill="var(--soft)" stroke="var(--rule)"/><rect x="20" y="190" width="400" height="10" fill="var(--cu)"/>
+     <rect x="180" y="120" width="80" height="10" fill="var(--cu)"/>
+     <g fill="none" stroke="var(--pru)" stroke-width="1.4"><path d="M200 130 V190"/><path d="M220 130 V190"/><path d="M240 130 V190"/><path d="M185 130 Q150 140 140 190"/><path d="M255 130 Q290 140 300 190"/><path d="M182 122 Q120 100 95 190"/><path d="M258 122 Q320 100 345 190"/></g>
+     <text x="205" y="110">W</text><text x="430" y="165" text-anchor="end">h, εr</text><text x="30" y="220">ground plane</text><text x="300" y="70">some field in air</text><text x="300" y="86">→ 1 &lt; εeff &lt; εr</text></svg></div>
+    <p class="cap">Microstrip cross-section. Most of the electric field (blue) runs through the substrate; the rest runs through the air above.</p>
+    <div class="out" id="msout"></div>
+    <p class="cap">Widths for common impedances on Rogers 4003C (ε<sub>r</sub> = 3.55, h = 0.508 mm), from \eqref{eq:eeff} and \eqref{eq:z0ms}.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= PART IV ================= -->
+<section class="band part" id="p4">
+ <div class="wrap">
+  <p class="lvl">Part IV · Advanced</p>
+  <h2>Distributed filters: building prototypes from transmission lines</h2>
+  <div class="two r">
+   <div class="read">
+    <h3 style="margin-top:14px">17. Richards’ transformation</h3>
+    <p>Compare \eqref{eq:stubs} with \eqref{eq:zlc}. A shorted stub has reactance $Z_0\tan\theta$ where an inductor has $\omega L$. Richards noticed that if we use the variable $\Omega=\tan\theta$ instead of $\omega$, stubs become exact inductors and capacitors:</p>
+    \begin{equation}\label{eq:richards}
+     \Omega=\tan\beta\ell,\qquad jX_L=j\Omega L=jL\tan\beta\ell,\qquad jB_C=j\Omega C=jC\tan\beta\ell
+    \end{equation}
+    <p>So an inductor $L$ becomes a <b>shorted stub</b> with $Z_0=L$, and a capacitor $C$ becomes an <b>open stub</b> with $Z_0=1/C$ (normalized). Choosing all stubs λ/8 long at the cutoff puts $\Omega=1$ at $f_c$, exactly as in the prototype. Because $\tan\theta$ repeats, the response repeats every $4f_c$.</p>
+
+    <h3>18. Unit elements and Kuroda’s identities</h3>
+    <p>Richards’ transformation leaves us with <i>series</i> stubs, which cannot be built in microstrip. The fix is to add <b>unit elements</b> (UEs): lines of the same commensurate length with $Z_0 = 1$ at the ports. These do not change the magnitude response. <b>Kuroda’s identities</b> then let us slide a series stub through a UE and turn it into a shunt stub. The identity used here, derived from the ABCD matrices \eqref{eq:abcd}, is</p>
+    \begin{equation}\label{eq:kuroda}
+     \underbrace{\text{UE}(Z_1)+\text{series short stub}(Z_2)}_{\text{not buildable}}\ \equiv\ \underbrace{\text{shunt open stub}\left(\tfrac{n^2Z_1}{n^2-1}\right)+\text{UE}(n^2Z_1)}_{\text{buildable}},\qquad n^2=1+\frac{Z_2}{Z_1}
+    \end{equation}
+    <p>(Its mirror image works at the output port.) For a 3rd-order filter the result is three open stubs joined by two high-impedance lines, all λ/8 long.</p>
+   </div>
+   <div>
+    <div class="leg"><span><i style="background:var(--pru)"></i>Stub filter |S<sub>21</sub>|</span><span><i style="background:none;border-top:2px dashed var(--mute);height:0"></i>Lumped prototype</span></div>
+    <div class="fig" style="min-height:300px"><svg id="c-ku" role="img" aria-label="Richards-Kuroda stub filter response"></svg></div>
+    <p class="cap">3rd-order 0.5 dB Chebyshev lowpass, f<sub>c</sub> = 1 GHz, 50 Ω, built as open stubs (impedances in the table). The response matches the lumped filter up to f<sub>c</sub>, has a transmission zero at 2f<sub>c</sub>, where the λ/4 stubs short the line, and repeats from 4f<sub>c</sub>.</p>
+    <div class="scroll"><table class="t" id="t-ku"></table></div>
+   </div>
+  </div>
+
+  <div class="two r">
+   <div class="read">
+    <h3>19. Stepped-impedance (hi-Z / lo-Z) lowpass filters</h3>
+    <p>A simpler, very popular approach uses no stubs at all. A <i>short</i> piece of line ($\theta\ll 90^\circ$) behaves like a T-network whose series arms are $jZ_0\theta/2$ and whose shunt arm is $jY_0\theta$. A <b>high-impedance</b> line therefore acts mostly as a series inductor, and a <b>low-impedance</b> line mostly as a shunt capacitor:</p>
+    \begin{equation}\label{eq:stepped}
+     \beta\ell_L=\frac{g_k R_0}{Z_h}\ \ (\text{inductor}),\qquad \beta\ell_C=\frac{g_k Z_l}{R_0}\ \ (\text{capacitor})
+    \end{equation}
+    <p>with $Z_h$ as high and $Z_l$ as low as the board allows. The approximation is only good while sections stay below about λ/8, so the cutoff drifts a little and the stopband rejection levels off. The plot shows both effects next to the ideal lumped prototype. Stepped-impedance filters are compact and cheap, and they are the usual first choice for harmonic filters behind power amplifiers.</p>
+   </div>
+   <div>
+    <div class="leg"><span><i style="background:var(--pru)"></i>Stepped-impedance |S<sub>21</sub>|</span><span><i style="background:none;border-top:2px dashed var(--mute);height:0"></i>Lumped prototype</span></div>
+    <div class="fig" style="min-height:300px"><svg id="c-st" role="img" aria-label="Stepped-impedance filter response"></svg></div>
+    <p class="cap">5th-order 0.5 dB Chebyshev, f<sub>c</sub> = 1 GHz, Z<sub>h</sub> = 120 Ω, Z<sub>l</sub> = 20 Ω. The layout below is to scale on Rogers 4003C.</p>
+    <div class="fig" style="min-height:110px"><svg id="l-st" role="img" aria-label="Stepped-impedance layout"></svg></div>
+   </div>
+  </div>
+
+  <div class="two r">
+   <div class="read">
+    <h3>20. Impedance and admittance inverters</h3>
+    <p>A bandpass ladder alternates series and shunt resonators, which is awkward to build. An <b>inverter</b> is a two-port that turns a load $Z_L$ into $K^2/Z_L$ (impedance inverter) or $J^2/Y_L$ (admittance inverter). Placed between resonators, inverters let every resonator be of the same kind:</p>
+    \begin{equation}\label{eq:inverter}
+     Z_{\text{in}}=\frac{K^2}{Z_L},\qquad Y_{\text{in}}=\frac{J^2}{Y_L}
+    \end{equation}
+    <p>A quarter-wave line of impedance $K$ is an ideal inverter at its design frequency, as \eqref{eq:stubs} shows. So is a T or π of reactances $+jX,-jX,+jX$. In practice the inverters are often realised by <b>coupling</b> between resonators: a gap, an overlap of coupled lines, or a shared magnetic field.</p>
+
+    <h3>21. Coupled lines: even and odd modes</h3>
+    <p>Two parallel lines close together share their fields. Any excitation can be split into an <b>even mode</b> (both strips at the same voltage, with a magnetic wall between them) and an <b>odd mode</b> (opposite voltages, with an electric wall between them). Each mode has its own impedance, $Z_{0e}$ and $Z_{0o}$, and the coupling strength is</p>
+    \begin{equation}\label{eq:couple}
+     C_{\text{dB}}=20\log_{10}\frac{Z_{0e}-Z_{0o}}{Z_{0e}+Z_{0o}}
+    \end{equation}
+    <p>A λ/4 coupled section with two diagonally opposite ends left open behaves like an admittance inverter with a short line on each side. That makes it an ideal building block for bandpass filters.</p>
+
+    <h3>22. The parallel-coupled-line bandpass filter</h3>
+    <p>$N$ half-wave resonators are coupled end to end by $N+1$ quarter-wave coupled sections. From the prototype and the fractional bandwidth $\Delta$:</p>
+    \begin{equation}\label{eq:jinv}
+     Z_0J_1=\sqrt{\frac{\pi\Delta}{2g_1}},\qquad Z_0J_k=\frac{\pi\Delta}{2\sqrt{g_{k-1}g_k}},\qquad Z_0J_{N+1}=\sqrt{\frac{\pi\Delta}{2g_Ng_{N+1}}}
+    \end{equation}
+    \begin{equation}\label{eq:zeo}
+     Z_{0e}=Z_0\left[1+JZ_0+(JZ_0)^2\right],\qquad Z_{0o}=Z_0\left[1-JZ_0+(JZ_0)^2\right]
+    \end{equation}
+    <p>The outer sections couple most strongly, so they have the smallest gaps; they also set the external Q. The response has a zero at $2f_0$, where the sections are a half-wave long, and the first spurious passband near $3f_0$.</p>
+   </div>
+   <div>
+    <div class="leg"><span><i style="background:var(--pru)"></i>|S<sub>21</sub>|</span><span><i style="background:var(--car)"></i>|S<sub>11</sub>|</span></div>
+    <div class="fig" style="min-height:320px"><svg id="c-cl" role="img" aria-label="Coupled-line bandpass response"></svg></div>
+    <p class="cap">3rd-order 0.5 dB Chebyshev, f<sub>0</sub> = 2 GHz, Δ = 10%, 50 Ω, the textbook example. The linear axis out to 6.5 GHz shows the zero at 2f<sub>0</sub> and the spurious band at 3f<sub>0</sub>.</p>
+    <div class="scroll"><table class="t" id="t-cl"></table></div>
+    <div class="fig" style="min-height:160px"><svg id="l-cl" role="img" aria-label="Coupled-line filter layout"></svg></div>
+    <p class="cap">Layout on Rogers 4003C, gaps drawn 10× taller than true scale.</p>
+   </div>
+  </div>
+
+  <div class="read">
+   <h3>23. Quarter-wave stub filters</h3>
+   <p>Another classic bandpass uses shorted λ/4 stubs (each a parallel resonator at $f_0$) joined by λ/4 lines acting as inverters. Using open stubs instead gives a bandstop filter:</p>
+   \begin{equation}\label{eq:stubbp}
+    Z_{0n}^{\text{(BPF, shorted)}}=\frac{\pi Z_0\Delta}{4g_n},\qquad Z_{0n}^{\text{(BSF, open)}}=\frac{4Z_0}{\pi g_n\Delta}
+   \end{equation}
+   <p>Work out \eqref{eq:stubbp} for a 10% bandpass and you get stub impedances of a few ohms, far too wide to build. These filters are therefore used for wide bands, where the numbers become reasonable. Checking whether the required impedances fit the 15–150 Ω window is the first sanity test of any distributed design.</p>
+
+   <h3>24. Coupled-resonator design in general</h3>
+   <p>All these filters are special cases of one idea: a chain of resonators, each tuned to $f_0$, coupled to its neighbours by a coupling coefficient $k$, with the end resonators loaded by the ports through an external Q. From the prototype:</p>
+   \begin{equation}\label{eq:kq}
+    k_{i,i+1}=\frac{\Delta}{\sqrt{g_i\,g_{i+1}}},\qquad Q_{e1}=\frac{g_0g_1}{\Delta},\qquad Q_{eN}=\frac{g_Ng_{N+1}}{\Delta}
+   \end{equation}
+   <p>Designers find the physical gap that gives each $k$ (usually by EM simulation of two resonators) and the feed position that gives each $Q_e$. This recipe works for any resonator shape: hairpins, open loops, combline, dielectric pucks and the multi-mode resonators of Part V. Many papers express the bandwidth through the external Q, $Q_e\approx f_0/\Delta f_{3\,\text{dB}}$.</p>
+  </div>
+ </div>
+</section>
+
+<!-- ================= PART V ================= -->
+<section class="band part" id="p5">
+ <div class="wrap">
+  <p class="lvl">Part V · Research level</p>
+  <h2>Multi-band filters and multi-mode resonators</h2>
+  <div class="read">
+   <p>This part follows the approach of X. Bi, Q. Ma, Z. Cao and Q. Xu, <i>Design and Analysis of Multi-Band Filtering Circuits</i> (Springer, 2022), in simplified form. The book’s core idea: instead of using several single-band filters side by side, design <b>one</b> structure whose resonators ring at several frequencies, and place transmission zeros between those frequencies to carve them into separate passbands. That saves board area and cost in multi-standard radios.</p>
+
+   <h3>25. The tool: even- and odd-mode analysis</h3>
+   <p>Most multi-mode resonators are mirror-symmetric. Cut the structure at its symmetry plane and analyse two half circuits:</p>
+   <ul>
+    <li><b>Even mode</b>: both ports driven in phase. No current crosses the symmetry plane, so it is an <i>open circuit</i>. Lines cut by the plane keep their length; stubs on the plane get half their admittance, $Y/2$.</li>
+    <li><b>Odd mode</b>: ports driven in antiphase. The voltage on the plane is zero, so it is a <i>short circuit</i>, and stubs on the plane disappear.</li>
+   </ul>
+   <p>For a resonator weakly coupled to the ports, a resonance (a <b>transmission pole</b>, TP) occurs where the input admittance of a half circuit is zero. A <b>transmission zero</b> (TZ) occurs where a branch shorts the signal path to ground:</p>
+   \begin{equation}\label{eq:tptz}
+    \text{TP:}\ \ \operatorname{Im}Y_{\text{in,e}}=0\ \text{ or }\ \operatorname{Im}Y_{\text{in,o}}=0,\qquad \text{TZ:}\ \ |Y_{\text{in}}|\to\infty
+   \end{equation}
+   <p>Each half circuit is just lines and stubs, so \eqref{eq:zin} applied repeatedly gives closed-form conditions.</p>
+  </div>
+
+  <div class="two r">
+   <div class="read">
+    <h3>26. Stepped-impedance resonator (SIR)</h3>
+    <p>A half-wave resonator made of sections with different impedances: open-ended outer sections $Y_1$, $\theta_1$ and a centre section $Y_2$ of length $2\theta_2$. With the admittance ratio $K = Y_2/Y_1$ (equivalently $Z_1/Z_2$), the fundamental resonance, which is the first odd mode, satisfies</p>
+    \begin{equation}\label{eq:sir}
+     \tan\theta_1\,\tan\theta_2=K=\frac{Y_2}{Y_1}=\frac{Z_1}{Z_2}
+    \end{equation}
+    <p>and, for equal section lengths, the first spurious resonance lies at</p>
+    \begin{equation}\label{eq:sirsp}
+     \frac{f_{s1}}{f_0}=\frac{\pi}{2\tan^{-1}\sqrt{K}}
+    \end{equation}
+    <p>A uniform line ($K=1$) gives the familiar ratio 2. With $K\lt 1$, a high-impedance centre between low-impedance ends, the spurious mode moves up ($K=0.3$ gives 3.1); with $K\gt1$ it moves down. Changing $K$ therefore places the second resonance, so an SIR can produce a second passband where you want it, or push spurious bands away. Its drawback is that the modes cannot be tuned independently, so the book uses the SIR mostly for fine tuning.</p>
+
+    <h3>27. Stub-loaded resonators: independent control</h3>
+    <p>Load a uniform half-wave line ($Y_1$, total length $2\theta_1$) at its centre with a stub ($Y_2$, $\theta_2$). In the odd mode the stub sits on a short circuit and disappears. In the even mode it hangs on the open plane with admittance $Y_2/2$. For an <b>open</b> stub:</p>
+    \begin{equation}\label{eq:openstub}
+     Y_{\text{in,e}}=jY_1\frac{2Y_1\tan\theta_1+Y_2\tan\theta_2}{2Y_1-Y_2\tan\theta_1\tan\theta_2},\qquad Y_{\text{in,o}}=-jY_1\cot\theta_1
+    \end{equation}
+    <p>and for a <b>shorted</b> stub:</p>
+    \begin{equation}\label{eq:shortstub}
+     Y_{\text{in,e}}=jY_1\frac{2Y_1\tan\theta_1\tan\theta_2-Y_2}{2Y_1\tan\theta_2+Y_2\tan\theta_1},\qquad Y_{\text{in,o}}=-jY_1\cot\theta_1
+    \end{equation}
+    <p>The key insight is in the odd-mode expression: it does not contain the stub at all. The odd resonance is fixed by $\theta_1$ alone (at $\theta_1=90^\circ$), while the stub moves only the even resonance. Drag the sliders to see one mode stay still while the other moves. Two independently placed resonances make a <b>dual-mode resonator</b>, and dual-mode resonators are the bricks of multi-band filters.</p>
+   </div>
+   <div>
+    <div class="panel ui">
+     <label style="display:grid;gap:4px;font-size:14px">Resonator<select id="mk"><option value="open">Open-stub loaded</option><option value="short">Short-stub loaded</option><option value="sir">Stepped-impedance (SIR)</option></select></label>
+     <div class="ctl" style="margin-top:8px">
+      <label for="mt1">θ₁</label><input id="mt1" type="range" min="20" max="89" step="1" value="60"><output id="mt1o"></output>
+      <label for="mt2">θ₂</label><input id="mt2" type="range" min="5" max="89" step="1" value="40"><output id="mt2o"></output>
+      <label for="my2">Y₂/Y₁</label><input id="my2" type="range" min="0.2" max="4" step="0.05" value="1.14"><output id="my2o"></output>
+     </div>
+     <div class="out" id="mout"></div>
+    </div>
+    <div class="leg" style="margin-top:8px"><span><i style="background:var(--pru)"></i>Even mode Im Y<sub>e</sub></span><span><i style="background:var(--car)"></i>Odd mode Im Y<sub>o</sub></span><span>○ resonances (zero crossings)</span></div>
+    <div class="fig" style="min-height:300px"><svg id="c-mm" role="img" aria-label="Even and odd mode admittance against frequency"></svg></div>
+    <p class="cap">Y₁ = 9.4 mS (about 106 Ω). Electrical lengths are at f₀ = 1 GHz. The curves are susceptance in mS, clipped to ±40 mS.</p>
+   </div>
+  </div>
+
+  <div class="read">
+   <h3>28. Placing transmission zeros between the bands</h3>
+   <p>Resonances alone give a wide hump. To split it into separate passbands we need transmission zeros between them. Stubs provide these naturally. An open stub of length $\theta$ presents a short circuit when it is an odd number of quarter-waves long, and a shorted stub does so at even multiples (including DC):</p>
+   \begin{equation}\label{eq:tz}
+    f_{z,\text{open}}=\frac{n\pi}{2\theta}\,f_0\ \ (n=1,3,5,\dots),\qquad f_{z,\text{short}}=\frac{n\pi}{2\theta}\,f_0\ \ (n=0,2,4,\dots)
+   \end{equation}
+   <p>Here $\theta$ is in radians at $f_0$. Making the open and shorted stubs equally long interleaves their zeros. Then every two or more transmission poles sit between neighbouring zeros, and each group forms one passband. The book applies exactly this to an eight-band filter built from cross-shaped resonators. The steps are always:</p>
+   <ol>
+    <li>Choose a multi-mode resonator whose number of modes is at least twice the number of bands (two poles per band).</li>
+    <li>Write the even- and odd-mode admittances, as in \eqref{eq:openstub}–\eqref{eq:shortstub}, and find which parameter controls which mode.</li>
+    <li>Add stubs, or coupled-line sections, whose zeros \eqref{eq:tz} fall between the bands.</li>
+    <li>Set each band’s width through the coupling to the ports (its external Q) and its centre through the mode it depends on.</li>
+    <li>Refine with an EM simulator, which accounts for junctions, coupling between neighbouring lines, and losses.</li>
+   </ol>
+  </div>
+  <div class="scroll"><table class="t" style="max-width:1000px">
+   <thead><tr><th>Resonator type</th><th>Strengths</th><th>Weaknesses</th><th>Typical role</th></tr></thead>
+   <tbody>
+    <tr><td>Stepped-impedance (SIR)</td><td>Simple and compact</td><td>Second mode tied to the first; hard to add more modes</td><td>Fine-tuning a resonance, moving spurious bands</td></tr>
+    <tr><td>Ring (two arms of different length)</td><td>Each arm sets one mode, so the two are easy to control</td><td>Large; hard to extend beyond two modes</td><td>Combined with stubs to add modes</td></tr>
+    <tr><td>Multi-stub loaded</td><td>Compact, easy to extend, flexible mode placement</td><td>Complex layout; sensitive to fabrication tolerances</td><td>Main structure of multi-band filters</td></tr>
+   </tbody></table></div>
+  <p class="cap">Comparison of multi-mode resonators, summarised from Bi et al., chapter 2.</p>
+
+  <div class="read">
+   <h3>29. Coupled lines as building blocks for multi-band filters</h3>
+   <p>For coupled sections that are not simple λ/4 inverters, the general description is a 4-port matrix built from the mode impedances and lengths. For a symmetric pair with equal even and odd electrical lengths, the useful terms are</p>
+   \begin{equation}\label{eq:cl4}
+    a_{11}=\tfrac12(\cos\theta_e+\cos\theta_o),\quad b_{11}=\tfrac{j}{2}(Z_{0e}\sin\theta_e+Z_{0o}\sin\theta_o),\quad c_{11}=\tfrac{j}{2}(Y_{0e}\sin\theta_e+Y_{0o}\sin\theta_o)
+   \end{equation}
+   <p>with $a_{12}$, $b_{12}$ and $c_{12}$ the same expressions with a minus sign between the even and odd terms. Terminating some of the four ports with stubs or resonators and solving for zero and infinite input admittance gives the poles and zeros. The book uses this to build dual-, tri- and quad-band filters by adding one dual-mode resonator per extra band. The measured quad-band design, on RT/duroid 5880, passes 2.4, 3.5, 4.5 and 5.8 GHz with nine transmission zeros. A spiral open stub adds a high-Q zero without hurting the nearby passband.</p>
+  </div>
+
+  <div class="two">
+   <div class="read">
+    <h3>30. Beyond the bandpass: multi-function filtering circuits</h3>
+    <p><b>Reflectionless (absorptive) filters.</b> A normal filter reflects what it rejects, and that reflection can destabilise amplifiers. A reflectionless filter adds a complementary bandstop path that ends in a resistor, so out-of-band power is absorbed. With even- and odd-mode reflection coefficients $\Gamma_e$ and $\Gamma_o$ of a symmetric network:</p>
+    \begin{equation}\label{eq:refl}
+     S_{11}=\frac{\Gamma_e+\Gamma_o}{2},\qquad S_{21}=\frac{\Gamma_e-\Gamma_o}{2}
+    \end{equation}
+    <p>The book’s trick is to <i>reuse</i> the even-mode resonances of the bandpass resonator as the zeros of the absorbing branch, which saves about half the resonators.</p>
+    <p><b>Balanced filters and baluns.</b> Differential circuits need filters that pass the differential mode and reject the common mode. Slotlines do this naturally because their field is antisymmetric. For a lossless symmetric two-port described by its ABCD matrix, a convenient form is</p>
+    \begin{equation}\label{eq:f}
+     |S_{21}|^2=\frac{1}{1+|F|^2},\qquad F=\frac{B-C}{2}
+    \end{equation}
+    <p>(in normalized units). A balun filter also converts a single-ended signal into a balanced pair while filtering.</p>
+   </div>
+   <div class="read">
+    <p style="margin-top:58px"><b>Switchable filters and diplexers.</b> A PIN diode can change a resonator’s effective length. With the diode off, an L-shaped resonator with a shorted end has its full length $\theta_1+\theta_2$. With it on, only $\theta_1$ counts. With a loading capacitor $C_R$:</p>
+    \begin{equation}\label{eq:pin}
+     \text{off: } \omega C_R=\frac{Y_0}{\tan(\theta_1+\theta_2)},\qquad \text{on: } \omega C_R=\frac{Y_0}{\tan\theta_1}
+    \end{equation}
+    <p>so one resonator serves two bands, for example 2.35 and 3.5 GHz, and becomes the shared input resonator of a switchable diplexer.</p>
+    <p><b>On-chip millimetre-wave filters.</b> At 55 and 95 GHz on a silicon-germanium chip, ground vias are poor because the ground plane is a metal mesh. A multi-mode resonator built only from <i>open</i> stubs avoids vias altogether, and MIM capacitors set the input coupling. The same even/odd analysis predicts the passbands and three controllable transmission zeros. The whole filter fits in 0.2 × 0.78 mm.</p>
+    <div class="key"><b>The common thread.</b> Whether the target is two bands or eight, absorptive or switchable, on a board or on a chip, the design is the same loop: symmetric resonator → even/odd half circuits → poles where Y = 0 and zeros where Y → ∞ → coupling for bandwidth → EM refinement.</div>
+   </div>
+  </div>
+
+  <div class="read">
+   <h3>31. A complete design workflow</h3>
+   <ol>
+    <li><b>Write the specification</b>: bands, ripple or insertion loss, rejection, return loss, impedance, size, technology.</li>
+    <li><b>Pick family and order</b> with \eqref{eq:nbw}–\eqref{eq:nch}, then read the g-values \eqref{eq:gbw}–\eqref{eq:gch2}.</li>
+    <li><b>Transform and scale</b> with \eqref{eq:scale} and the transformation table, which gives a lumped design.</li>
+    <li><b>Decide lumped or distributed</b> by comparing part sizes with the wavelength, then choose a realisation: stepped-impedance, stubs, coupled lines or coupled resonators, using \eqref{eq:stepped}–\eqref{eq:kq}.</li>
+    <li><b>Turn impedances into dimensions</b> with \eqref{eq:eeff}–\eqref{eq:z0ms} and check the 15–150 Ω window.</li>
+    <li><b>For several bands</b>, choose a multi-mode resonator and place poles and zeros with \eqref{eq:tptz}–\eqref{eq:tz}.</li>
+    <li><b>Simulate, build, measure</b>, then compare with the ideal response to find losses and parasitics.</li>
+   </ol>
+   <p>Steps 2 to 5 are automated in the <a href="https://claude.ai/artifact/PGL3FDPUoWdm9817nAVJYx">filter design toolkit</a>, which also includes a resonator explorer for step 6.</p>
+  </div>
+ </div>
+</section>
+
+<section class="band part" id="glossary">
+ <div class="wrap">
+  <h2>Glossary</h2>
+  <div class="scroll"><table class="t" style="max-width:980px"><tbody>
+   <tr><td><b>Cutoff f<sub>c</sub></b></td><td>Edge of the passband: the −3 dB point for Butterworth, the ripple edge for Chebyshev.</td></tr>
+   <tr><td><b>Fractional bandwidth Δ</b></td><td>Bandwidth divided by centre frequency, (f₂ − f₁)/f₀.</td></tr>
+   <tr><td><b>g-values</b></td><td>Normalized element values of the lowpass prototype (1 Ω, 1 rad/s).</td></tr>
+   <tr><td><b>Insertion loss / return loss</b></td><td>−20 log|S₂₁| and −20 log|S₁₁|; how much is lost in transmission, how well matched.</td></tr>
+   <tr><td><b>Inverter (J, K)</b></td><td>A two-port that turns a load into its reciprocal, scaled; lets all resonators be of one kind.</td></tr>
+   <tr><td><b>Multi-mode resonator (MMR)</b></td><td>One structure with several usable resonances, each ideally controlled by its own parameter.</td></tr>
+   <tr><td><b>Even / odd mode</b></td><td>Symmetric and antisymmetric excitations of a symmetric circuit; the symmetry plane becomes an open or a short.</td></tr>
+   <tr><td><b>Q (unloaded, external, loaded)</b></td><td>Energy stored over energy lost per cycle, counting internal loss, port loading, or both.</td></tr>
+   <tr><td><b>Transmission pole / zero (TP / TZ)</b></td><td>Frequencies of full transmission (resonances) and of no transmission.</td></tr>
+   <tr><td><b>Unit element (UE)</b></td><td>A commensurate-length line used with Kuroda’s identities.</td></tr>
+   <tr><td><b>Stub</b></td><td>A length of line branching off the main line, ending open or shorted.</td></tr>
+   <tr><td><b>Microstrip / slotline</b></td><td>A strip over a ground plane / a slot etched in a ground plane; planar transmission lines.</td></tr>
+  </tbody></table></div>
+ </div>
+</section>
+
+<footer class="band part" id="refs">
+ <div class="wrap read">
+  <h2>References and further reading</h2>
+  <ol class="ui" style="font-size:15px;line-height:1.6">
+   <li>X. Bi, Q. Ma, Z. Cao, Q. Xu, <i>Design and Analysis of Multi-Band Filtering Circuits</i>, Analog Circuits and Signal Processing, Springer, 2022, doi:10.1007/978-981-16-7841-7. The source for Part V.</li>
+   <li>D. M. Pozar, <i>Microwave Engineering</i>, Wiley, chapters 2–3 and 8: transmission lines, microstrip, insertion-loss method, Richards/Kuroda, stepped-impedance and coupled-line filters.</li>
+   <li>J.-S. Hong, M. J. Lancaster, <i>Microstrip Filters for RF/Microwave Applications</i>, Wiley, 2001: coupled-resonator design, coupling coefficients, external Q.</li>
+   <li>G. Matthaei, L. Young, E. M. T. Jones, <i>Microwave Filters, Impedance-Matching Networks, and Coupling Structures</i>, Artech House: the classic tables and inverter theory.</li>
+   <li>M. Makimoto, S. Yamashita, <i>Microwave Resonators and Filters for Wireless Communication</i>, Springer, 2001: stepped-impedance resonators.</li>
+   <li>P. Mathys, “Using Filter Tables”, ECEN 2420 course notes, University of Colorado, 2012: normalized tables, scaling, transformations, impedance inverters.</li>
+  </ol>
+  <p class="cap">All plots are computed in your browser with ideal lossless components and TEM lines, using the ABCD method of \eqref{eq:abcd}–\eqref{eq:s21}. Real filters add conductor and dielectric loss, junction effects and dispersion.</p>
+ </div>
+</footer>
+<script>
+// ===== Filter design engine (shared by toolkit + theory pages) =====
+const FE=(()=>{
+const C=(r,i=0)=>[r,i],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const div=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},inv=a=>div(C(1),a),abs2=a=>a[0]*a[0]+a[1]*a[1];
+const mm=(X,Y)=>[[add(mul(X[0][0],Y[0][0]),mul(X[0][1],Y[1][0])),add(mul(X[0][0],Y[0][1]),mul(X[0][1],Y[1][1]))],[add(mul(X[1][0],Y[0][0]),mul(X[1][1],Y[1][0])),add(mul(X[1][0],Y[0][1]),mul(X[1][1],Y[1][1]))]];
+const I2=()=>[[C(1),C(0)],[C(0),C(1)]];
+const PI=Math.PI;
+// ---- prototypes ----
+function gvals(type,n,rip){const g=[1];
+ if(type==='butter'){for(let k=1;k<=n;k++)g.push(2*Math.sin((2*k-1)*PI/(2*n)));g.push(1);return g}
+ const b=Math.log(1/Math.tanh(rip/17.37)),gm=Math.sinh(b/(2*n)),a=k=>Math.sin((2*k-1)*PI/(2*n)),bb=k=>gm*gm+Math.sin(k*PI/n)**2;
+ g.push(2*a(1)/gm);for(let k=2;k<=n;k++)g.push(4*a(k-1)*a(k)/(bb(k-1)*g[k-1]));g.push(n%2?1:1/Math.tanh(b/4)**2);return g}
+function orderButter(As,ws){return Math.ceil(Math.log10(10**(As/10)-1)/(2*Math.log10(ws)))}
+function orderCheb(As,rip,ws){return Math.ceil(Math.acosh(Math.sqrt((10**(As/10)-1)/(10**(rip/10)-1)))/Math.acosh(ws))}
+// ---- lumped synthesis. first: 'C' (shunt C first, pi) or 'L' (series L first, T)
+// element: {k:'L'|'C'|'Ls'|'Lp'...} use generic: {at:'se'|'sh', kind:'L'|'C'|'LCs'|'LCp', L, C, name}
+function lumped(o){const {type,n,rip,first,resp,R0,f,bw}=o,g=gvals(type,n,rip),w=2*PI*f,els=[];
+ const w0=2*PI*f,D=bw/f;
+ for(let k=1;k<=n;k++){const ser=(first==='L')?(k%2===1):(k%2===0),gk=g[k];
+  if(resp==='lp')els.push(ser?{at:'se',kind:'L',L:gk*R0/w}:{at:'sh',kind:'C',C:gk/(R0*w)});
+  else if(resp==='hp')els.push(ser?{at:'se',kind:'C',C:1/(R0*w*gk)}:{at:'sh',kind:'L',L:R0/(w*gk)});
+  else if(resp==='bp')els.push(ser?{at:'se',kind:'LCs',L:gk*R0/(w0*D),C:D/(w0*gk*R0)}:{at:'sh',kind:'LCp',L:D*R0/(w0*gk),C:gk/(w0*D*R0)});
+  else els.push(ser?{at:'se',kind:'LCp',L:gk*D*R0/w0,C:1/(w0*gk*D*R0)}:{at:'sh',kind:'LCs',L:R0/(w0*gk*D),C:gk*D/(w0*R0)})}
+ // load: g_{n+1} is resistance if g_n is shunt, conductance if g_n is series
+ const lastSer=(first==='L')?(n%2===1):(n%2===0),gn1=g[n+1],RL=lastSer?R0/gn1:R0*gn1;
+ let ci=0,li=0;els.forEach((e,i)=>{e.name=(e.kind==='C'?'C':e.kind==='L'?'L':'X')+(i+1)});
+ return{els,g,R0,RL}}
+// ---- ABCD of blocks at frequency f (Hz) ----
+function abcd(b,f){const w=2*PI*f;
+ const ser=z=>[[C(1),z],[C(0),C(1)]],shu=y=>[[C(1),C(0)],[y,C(1)]];
+ if(b.kind==='L'){const z=C(0,w*b.L);return b.at==='se'?ser(z):shu(inv(z))}
+ if(b.kind==='C'){const y=C(0,w*b.C);return b.at==='se'?ser(inv(y)):shu(y)}
+ if(b.kind==='R'){return b.at==='se'?ser(C(b.R)):shu(C(1/b.R))}
+ if(b.kind==='LCs'){const z=C(0,w*b.L-1/(w*b.C));return b.at==='se'?ser(z):shu(inv(z))}
+ if(b.kind==='LCp'){const y=C(0,w*b.C-1/(w*b.L));return b.at==='se'?ser(inv(y)):shu(y)}
+ const th=b.th*f/b.f0;// electrical length (rad) scales with f
+ if(b.kind==='TL'){const c=Math.cos(th),s=Math.sin(th);return[[C(c),C(0,b.Z*s)],[C(0,s/b.Z),C(c)]]}
+ if(b.kind==='OS'){const y=C(0,Math.tan(th)/b.Z);return b.at==='se'?ser(inv(y)):shu(y)} // open stub
+ if(b.kind==='SS'){const z=C(0,b.Z*Math.tan(th));return b.at==='se'?ser(z):shu(inv(z))} // short stub
+ if(b.kind==='CL'){const c=Math.cos(th),s=Math.sin(th),d=b.Ze-b.Zo,sm=b.Ze+b.Zo,A=sm/d*c; // coupled section, open diagonal ends
+  return[[C(A),C(0,(d*d-sm*sm*c*c)/(2*d*s))],[C(0,2*s/d),C(A)]]}
+ throw new Error('block '+b.kind)}
+function sparams(blocks,R1,R2,fs){return fs.map(f=>{let M=I2();for(const b of blocks)M=mm(M,abcd(b,f));
+ const [A,B]=M[0],[Cc,D]=M[1],den=add(add(mul(A,C(R2)),B),add(mul(Cc,C(R1*R2)),mul(D,C(R1))));
+ const s21=div(C(2*Math.sqrt(R1*R2)),den),s11=div(sub(add(mul(A,C(R2)),B),add(mul(Cc,C(R1*R2)),mul(D,C(R1)))),den);
+ const db=x=>10*Math.log10(Math.max(abs2(x),1e-30));return{f,s21:db(s21),s11:db(s11),ph:Math.atan2(s21[1],s21[0])}})}
+// ---- distributed realisations ----
+// stepped impedance LPF
+function steppedLPF(o){const g=gvals(o.type,o.n,o.rip),out=[];for(let k=1;k<=o.n;k++){const ser=(o.first==='L')?(k%2===1):(k%2===0);
+ out.push(ser?{kind:'TL',Z:o.Zh,th:g[k]*o.R0/o.Zh,f0:o.f,role:'L',g:g[k]}:{kind:'TL',Z:o.Zl,th:g[k]*o.Zl/o.R0,f0:o.f,role:'C',g:g[k]})}
+ const lastSer=(o.first==='L')?(o.n%2===1):(o.n%2===0);return{blocks:out,g,RL:lastSer?o.R0/g[o.n+1]:o.R0*g[o.n+1]}}
+// Richards + Kuroda LPF (series-L-first prototype, n<=3); all lines lambda/8 at fc
+function kurodaLPF(o){const n=o.n;if(n>3)return null;const g=gvals(o.type,n,o.rip),R0=o.R0,th=PI/4,f0=o.f;
+ // normalized elements: series L -> series short stub Z=L, shunt C -> shunt open stub Z=1/C
+ const out=[];// left Kuroda: UE(1)+series stub(L1) -> shunt open stub Za + UE Zb
+ const kL=(Z1,Z2)=>({stub:Z1*(Z1+Z2)/Z2,ue:Z1+Z2});
+ const k1=kL(1,g[1]);out.push({kind:'OS',at:'sh',Z:k1.stub*R0,th,f0,name:'Stub 1'},{kind:'TL',Z:k1.ue*R0,th,f0,name:'UE 1'});
+ if(n>=2)out.push({kind:'OS',at:'sh',Z:R0/g[2],th,f0,name:'Stub 2'});
+ if(n===3){const k3=kL(1,g[3]);out.push({kind:'TL',Z:k3.ue*R0,th,f0,name:'UE 2'},{kind:'OS',at:'sh',Z:k3.stub*R0,th,f0,name:'Stub 3'})}
+ const lastSer=n%2===1;return{blocks:out,g,RL:lastSer?R0/g[n+1]:R0*g[n+1]}}
+// coupled-line BPF (Pozar): N+1 sections lambda/4 at f0
+function coupledBPF(o){const g=gvals(o.type,o.n,o.rip),N=o.n,D=o.bw/o.f,Z0=o.R0,J=[];
+ J.push(Math.sqrt(PI*D/(2*g[1])));for(let k=2;k<=N;k++)J.push(PI*D/(2*Math.sqrt(g[k-1]*g[k])));J.push(Math.sqrt(PI*D/(2*g[N]*g[N+1])));
+ const blocks=J.map((j,i)=>({kind:'CL',Ze:Z0*(1+j+j*j),Zo:Z0*(1-j+j*j),th:PI/2,f0:o.f,J:j,name:'Section '+(i+1)}));return{blocks,g,RL:Z0}}
+// lambda/4 shorted-stub BPF and open-stub BSF (Pozar 8.8)
+function stubBPF(o){const g=gvals(o.type,o.n,o.rip),D=o.bw/o.f,Z0=o.R0,b=[];for(let k=1;k<=o.n;k++){if(k>1)b.push({kind:'TL',Z:Z0,th:PI/2,f0:o.f,name:'λ/4 line'});
+ b.push({kind:'SS',at:'sh',Z:PI*Z0*D/(4*g[k]),th:PI/2,f0:o.f,name:'Stub '+k})}return{blocks:b,g,RL:Z0}}
+function stubBSF(o){const g=gvals(o.type,o.n,o.rip),D=o.bw/o.f,Z0=o.R0,b=[];for(let k=1;k<=o.n;k++){if(k>1)b.push({kind:'TL',Z:Z0,th:PI/2,f0:o.f,name:'λ/4 line'});
+ b.push({kind:'OS',at:'sh',Z:4*Z0/(PI*g[k]*D),th:PI/2,f0:o.f,name:'Stub '+k})}return{blocks:b,g,RL:Z0}}
+// ---- microstrip (Hammerstad / Pozar) ----
+function msAnalyze(u,er){// u=W/h
+ const ee=(er+1)/2+(er-1)/2/Math.sqrt(1+12/u);
+ const Z=u<=1?60/Math.sqrt(ee)*Math.log(8/u+u/4):120*PI/(Math.sqrt(ee)*(u+1.393+0.667*Math.log(u+1.444)));return{Z,ee}}
+function msSynth(Z0,er){const A=Z0/60*Math.sqrt((er+1)/2)+(er-1)/(er+1)*(0.23+0.11/er),B=377*PI/(2*Z0*Math.sqrt(er));
+ let u=8*Math.exp(A)/(Math.exp(2*A)-2);if(u>2||u<0)u=2/PI*(B-1-Math.log(2*B-1)+(er-1)/(2*er)*(Math.log(B-1)+0.39-0.61/er));
+ return{u,ee:msAnalyze(u,er).ee}}
+// coupled microstrip, Akhtarzad approximate synthesis
+function cmsSynth(Ze,Zo,er){const se=msSynth(Ze/2,er).u,so=msSynth(Zo/2,er).u,ch=Math.cosh;
+ const s=2/PI*Math.acosh((ch(PI/2*se)+ch(PI/2*so)-2)/(ch(PI/2*so)-ch(PI/2*se)));
+ const u=1/PI*Math.acosh(0.5*((ch(PI/2*se)-1)+(ch(PI/2*se)+1)*ch(PI/2*s)))-s/2;
+ const ee=(msAnalyze(se,er).ee+msAnalyze(so,er).ee)/2;return{u,s,ee}}
+const lengthOf=(thRad,f,ee)=>thRad/(2*PI)*299792458/(f*Math.sqrt(ee));
+// ---- multi-mode resonator explorer (even/odd half circuits), open-ended resonator
+// returns Yin at the open port end for each mode. th in degrees at f0.
+function mmrY(kind,p,f,mode){const r=f/p.f0,t=d=>Math.tan(d*PI/180*r),ct=d=>1/Math.tan(d*PI/180*r);
+ const xfer=(Y,YL,th)=>{/* admittance through line Y,length th (deg) from load YL (imag only, number) */const tt=t(th);return Y*(YL+Y*tt)/(Y-YL*tt)};
+ // all admittances are purely imaginary: carry b where Y=jb
+ if(kind==='open'){const YL=mode==='e'?(p.Y2/2)*t(p.th2):-1e12;return mode==='e'?xfer(p.Y1,YL,p.th1):-p.Y1*ct(p.th1)}
+ if(kind==='short'){const YL=mode==='e'?-(p.Y2/2)*ct(p.th2):-1e12;return mode==='e'?xfer(p.Y1,YL,p.th1):-p.Y1*ct(p.th1)}
+ if(kind==='sir'){// symmetric SIR: open ends Y1,th1 ; centre section Y2 total 2*th2
+  const YL=mode==='e'?p.Y2*t(p.th2):-p.Y2*ct(p.th2);return xfer(p.Y1,YL,p.th1)}
+ throw new Error(kind)}
+function roots(fn,fa,fb,N=4000){const out=[];let x0=fa,y0=fn(fa);for(let i=1;i<=N;i++){const x1=fa+(fb-fa)*i/N,y1=fn(x1);
+  if(isFinite(y0)&&isFinite(y1)&&Math.sign(y0)!==Math.sign(y1)&&Math.abs(y0)<1e3&&Math.abs(y1)<1e3){let a=x0,b=x1,ya=y0;for(let j=0;j<60;j++){const m=(a+b)/2,ym=fn(m);if(Math.sign(ym)===Math.sign(ya)){a=m;ya=ym}else b=m}
+   const r=(a+b)/2;if(Math.abs(fn(r))<1e-3)out.push(r)}x0=x1;y0=y1}return out}
+// coupled microstrip analysis (Garg & Bahl 1979), u=W/h, g=S/h -> {Ze,Zo,eee,eeo}
+function cmsAnalyze(u,g,er){const e0=8.854e-12,c=299792458;
+ const caps=(eps)=>{const sl=msAnalyze(u,eps),Cp=e0*eps*u,Cf=0.5*(Math.sqrt(sl.ee)/(c*sl.Z)-Cp),A=Math.exp(-0.1*Math.exp(2.33-2.53*u));
+  const Cf2=Cf/(1+A/g*Math.tanh(8*g))*Math.sqrt(eps/sl.ee),k=g/(g+2*u),kp=Math.sqrt(1-k*k);
+  const KK=k*k<=0.5?Math.log(2*(1+Math.sqrt(kp))/(1-Math.sqrt(kp)))/Math.PI:Math.PI/Math.log(2*(1+Math.sqrt(k))/(1-Math.sqrt(k)));
+  const Cga=e0*KK,Cgd=e0*eps/Math.PI*Math.log(1/Math.tanh(Math.PI*g/4))+0.65*Cf*(0.02/g*Math.sqrt(eps)+1-1/(eps*eps));
+  return{Ce:Cp+Cf+Cf2,Co:Cp+Cf+Cga+Cgd}};
+ const d=caps(er),a=caps(1);return{Ze:1/(c*Math.sqrt(d.Ce*a.Ce)),Zo:1/(c*Math.sqrt(d.Co*a.Co)),eee:d.Ce/a.Ce,eeo:d.Co/a.Co}}
+function cmsSynthExact(Ze,Zo,er){let {u,s}=cmsSynth(Ze,Zo,er);if(!(u>0.02)||!isFinite(u))u=0.5;if(!(s>0.02)||!isFinite(s))s=0.3;
+ let x=[Math.log(u),Math.log(s)];const F=x=>{const r=cmsAnalyze(Math.exp(x[0]),Math.exp(x[1]),er);return[Math.log(r.Ze/Ze),Math.log(r.Zo/Zo)]};
+ for(let it=0;it<60;it++){const f=F(x),h=1e-5,J=[[0,0],[0,0]];for(let j=0;j<2;j++){const y=x.slice();y[j]+=h;const fy=F(y);J[0][j]=(fy[0]-f[0])/h;J[1][j]=(fy[1]-f[1])/h}
+  const det=J[0][0]*J[1][1]-J[0][1]*J[1][0];if(!det)break;let dx=[(J[1][1]*f[0]-J[0][1]*f[1])/det,(-J[1][0]*f[0]+J[0][0]*f[1])/det];
+  const m=Math.max(Math.abs(dx[0]),Math.abs(dx[1]));if(m>0.5)dx=dx.map(v=>v*0.5/m);x=[x[0]-dx[0],x[1]-dx[1]];x[1]=Math.max(Math.min(x[1],Math.log(20)),Math.log(0.005));if(Math.hypot(...f)<1e-7)break}
+ const u2=Math.exp(x[0]),s2=Math.exp(x[1]),r=cmsAnalyze(u2,s2,er);return{u:u2,s:s2,Ze:r.Ze,Zo:r.Zo,eee:r.eee,eeo:r.eeo,ee:(r.eee+r.eeo)/2,ok:Math.abs(r.Ze/Ze-1)<1e-3&&Math.abs(r.Zo/Zo-1)<1e-3}}
+return{gvals,orderButter,orderCheb,lumped,abcd,sparams,steppedLPF,kurodaLPF,coupledBPF,stubBPF,stubBSF,msAnalyze,msSynth,cmsSynth,cmsAnalyze,cmsSynthExact,lengthOf,mmrY,roots}})();
+if(typeof module!=='undefined')module.exports=FE;
+
+{
+const $=id=>document.getElementById(id),PI=Math.PI;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sig=(v,p=4)=>String(+(+v).toPrecision(p));
+function eng(v,u){if(!isFinite(v))return '–';const P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p'],[1e-15,'f']];
+ for(const[k,s]of P)if(Math.abs(v)>=k*.9995)return sig(v/k)+' '+s+u;return v.toExponential(2)+' '+u}
+const logspace=(a,b,n)=>Array.from({length:n},(_,i)=>10**(Math.log10(a)+(Math.log10(b)-Math.log10(a))*i/(n-1)));
+const linspace=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+const ros=[];
+function chart(svg,get){const draw=()=>{const c=get();const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H||!c)return;
+ const m=c.m||{l:46,r:12,t:12,b:38},lin=!!c.lin,x0=lin?c.x0:Math.log10(c.x0),x1=lin?c.x1:Math.log10(c.x1);
+ const X=f=>m.l+((lin?f:Math.log10(f))-x0)/(x1-x0)*(W-m.l-m.r),Y=d=>m.t+(c.y1-d)/(c.y1-c.y0)*(H-m.t-m.b);let g='';const tk=c.tick||(v=>sig(v,3));
+ if(!c.bare){
+ if(lin){const n=W<420?3:6,raw=(c.x1-c.x0)/n,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(k=>k*p).find(s=>s>=raw);
+  for(let v=Math.ceil(c.x0/st)*st;v<=c.x1+st*1e-6;v+=st){const xx=X(v);g+=`<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)"/><text x="${xx}" y="${H-m.b+18}" text-anchor="middle">${esc(tk(v))}</text>`}}
+ else for(let d=Math.floor(x0);d<=Math.ceil(x1);d++)for(let k=1;k<10;k++){const f=k*10**d;if(f<c.x0*.999||f>c.x1*1.001)continue;const xx=X(f);
+  g+=`<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-opacity="${k==1?1:.45}"/>`;if(k==1||(W>=520&&(k==2||k==5)&&x1-x0<=2.2))g+=`<text x="${xx}" y="${H-m.b+18}" text-anchor="middle">${esc(tk(f))}</text>`}
+ for(let d=Math.floor(c.y1/c.ys+1e-9)*c.ys;d>=c.y0-1e-9;d-=c.ys){const yy=Y(d);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--rule)"/><text x="${m.l-6}" y="${yy+4}" text-anchor="end">${sig(d,3)}</text>`}
+ g+=`<text x="${m.l-6}" y="${H-8}" text-anchor="end">${esc(c.yl||'dB')}</text><text x="${W-m.r}" y="${H-8}" text-anchor="end">${esc(c.xl||'')}</text>`}
+ else g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}" stroke="var(--rule)"/><line x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)"/>`;
+ if(c.zero){const yy=Y(0);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--ink)" stroke-opacity=".5"/>`}
+ for(const r of c.rects||[]){const xa=X(Math.max(r.x0,c.x0)),xb=X(Math.min(r.x1,c.x1)),ya=Y(Math.min(r.y1,c.y1)),yb=Y(Math.max(r.y0,c.y0));g+=`<rect x="${xa}" y="${ya}" width="${Math.max(0,xb-xa)}" height="${Math.max(0,yb-ya)}" fill="var(--car)" fill-opacity=".14"/>`}
+ const id='cl'+Math.random().toString(36).slice(2);g+=`<clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath>`;
+ for(const s of c.series){let d='',pen=false;s.y.forEach((v,i)=>{if(v==null||!isFinite(v)){pen=false;return}const yv=Math.max(Math.min(v,c.y1+50),c.y0-50);d+=(pen?'L':'M')+X(s.x[i]).toFixed(1)+' '+Y(yv).toFixed(1);pen=true});
+  g+=`<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${s.w||2}" ${s.dash?'stroke-dasharray="6 5"':''} clip-path="url(#${id})"/>`}
+ for(const k of c.marks||[]){if(k.x!=null){const xx=X(k.x);g+=`<line x1="${xx}" x2="${xx}" y1="${k.y!=null?Y(k.y):m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="3 4" stroke-opacity=".7"/>`}
+  if(k.y!=null)g+=`<line x1="${m.l}" x2="${k.x!=null?X(k.x):W-m.r}" y1="${Y(k.y)}" y2="${Y(k.y)}" stroke="var(--ink)" stroke-dasharray="3 4" stroke-opacity=".6"/>`}
+ for(const p of c.pts||[]){if(p.x<c.x0||p.x>c.x1)continue;g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="var(--bg)" stroke="${p.col}" stroke-width="2"/>`}
+ for(const t of c.labels||[]){g+=`<text x="${X(t.x)}" y="${Y(t.y)}" ${t.a?`text-anchor="${t.a}"`:''} style="fill:${t.col||'var(--ink)'}">${esc(t.t)}</text>`}
+ svg.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(svg);ros.push(ro);return draw}
+const PRU='var(--pru)',CAR='var(--car)',MUT='var(--mute)';
+// lumped schematic (same as toolkit)
+function sym(t,len){if(t=='R'){const a=(len-36)/2;return `M0 0H${a}l3 -7l6 14l6 -14l6 14l6 -14l6 14l3 -7H${len}`}if(t=='L'){const a=(len-36)/2;return `M0 0H${a}`+'a4.5 4.5 0 0 1 9 0'.repeat(4)+`H${len}`}const m=len/2;return `M0 0H${m-4}M${m-4} -13V13M${m+4} -13V13M${m+4} 0H${len}`}
+const Hs=(t,x1,x2,y)=>`<path d="${sym(t,x2-x1)}" transform="translate(${x1},${y})"/>`,Vs=(t,x,y1,y2)=>`<path d="${sym(t,y2-y1)}" transform="translate(${x},${y1}) rotate(90)"/>`;
+function schematic(host,els,R0,RL){const T=56,B=206,M=(T+B)/2;let g='',x;const lbV=(x,y,a,b)=>`<text x="${x}" y="${y-4}">${esc(a)}</text><text class="v" x="${x}" y="${y+12}">${esc(b)}</text>`;
+ const lbH=(x,a,b)=>`<text x="${x}" y="${T-32}" text-anchor="middle">${esc(a)}</text><text class="v" x="${x}" y="${T-18}" text-anchor="middle">${esc(b)}</text>`,dot=q=>`<circle class="dot" cx="${q}" cy="${T}" r="3"/><circle class="dot" cx="${q}" cy="${B}" r="3"/>`;
+ g+=`<circle cx="40" cy="${M}" r="16"/><line x1="40" y1="${T}" x2="40" y2="${M-16}"/><line x1="40" y1="${M+16}" x2="40" y2="${B}"/>`+Hs('R',40,130,T)+lbH(85,'RS',eng(R0,'Ω'));x=130;let last='se';
+ els.forEach((e,i)=>{const id=i+1;
+  if(e.at==='sh'&&e.kind==='LCp'){const q=x+30,q2=q+88;g+=`<line x1="${x}" y1="${T}" x2="${q2+10}" y2="${T}"/>`+Vs('C',q,T,B)+Vs('L',q2,T,B)+dot(q)+dot(q2)+lbV(q+16,M,'C'+id,eng(e.C,'F'))+lbV(q2+16,M,'L'+id,eng(e.L,'H'));x=q2+10;last='sh'}
+  else if(e.at==='sh'){const q=x+30;g+=`<line x1="${x}" y1="${T}" x2="${q+10}" y2="${T}"/>`+Vs(e.kind,q,T,B)+dot(q)+lbV(q+16,M,e.kind+id,eng(e.kind==='L'?e.L:e.C,e.kind==='L'?'H':'F'));x=q+10;last='sh'}
+  else if(e.kind==='LCs'){g+=Hs('L',x,x+100,T)+lbH(x+50,'L'+id,eng(e.L,'H'))+Hs('C',x+100,x+200,T)+lbH(x+150,'C'+id,eng(e.C,'F'));x+=200;last='se'}
+  else{g+=Hs(e.kind,x,x+110,T)+lbH(x+55,e.kind+id,eng(e.kind==='L'?e.L:e.C,e.kind==='L'?'H':'F'));x+=110;last='se'}});
+ const rx=x+(last==='sh'?110:34);g+=`<line x1="${x}" y1="${T}" x2="${rx}" y2="${T}"/>`+Vs('R',rx,T,B)+lbV(rx+16,M,'RL',eng(RL,'Ω'))+`<line x1="40" y1="${B}" x2="${rx}" y2="${B}"/>`;
+ const W=rx+90,H=B+16;host.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Schematic">${g}</svg>`}
+// ---------- hero: spec mask ----------
+const HS={n:3,t:'cheb'},wH=logspace(0.1,10,600);
+const fB=n=>Math.pow(10**0.05-1,-1/(2*n)),heroL=()=>FE.lumped({type:HS.t,n:HS.n,rip:0.5,first:'C',resp:'lp',R0:1,f:HS.t==='butter'?fB(HS.n):1});
+const drawHero=chart($('heros'),()=>{const l=heroL();const s=FE.sparams(l.els,1,l.RL,wH);
+ return{x0:.1,x1:10,y0:-80,y1:5,ys:10,xl:'ω / ω_c',tick:v=>sig(v,2),rects:[{x0:.1,x1:1,y0:-200,y1:-0.5},{x0:1.6,x1:10,y0:-40,y1:10}],series:[{x:wH,y:s.map(p=>p.s21),col:PRU,w:2.8}],marks:[{x:1},{x:1.6}]}});
+function updHero(){HS.n=+$('hn').value;HS.t=$('ht').value;$('hno').textContent=HS.n;const l=heroL();
+ const pb=FE.sparams(l.els,1,l.RL,linspace(0.001,1,400)),worst=-Math.min(...pb.map(p=>p.s21)),att=-FE.sparams(l.els,1,l.RL,[1.6])[0].s21;
+ const okp=worst<=0.505,oks=att>=40,ok=okp&&oks;$('hv').textContent=ok?'Specification met':'Not yet';$('hv').className='verdict '+(ok?'ok':'no');
+ $('hd').textContent=`Worst passband loss ${worst.toFixed(2)} dB (limit 0.5); rejection at 1.6 ω_c ${att.toFixed(1)} dB (need 40). `+(ok?`${HS.n} elements are enough.`:'The skirt is too shallow: add elements.')+(HS.t==='butter'?' (The Butterworth curve is scaled so that its 0.5 dB point sits at the cutoff. It needs n = 12 to pass, beyond this slider; the Chebyshev passes at n = 7.)':'');drawHero()}
+$('hn').addEventListener('input',updHero);$('ht').addEventListener('input',updHero);updHero();
+// ---------- four basic shapes ----------
+{const f=logspace(0.1,10,300),mk=(id,resp)=>{const l=FE.lumped({type:'butter',n:4,rip:0,first:'C',resp,R0:1,f:1,bw:0.5});const s=FE.sparams(l.els,1,l.RL,f);
+ chart($(id),()=>({x0:.1,x1:10,y0:-60,y1:3,ys:20,bare:true,m:{l:6,r:6,t:8,b:8},series:[{x:f,y:s.map(p=>p.s21),col:resp==='bs'?CAR:PRU,w:2.4}]}))};
+ mk('m-lp','lp');mk('m-hp','hp');mk('m-bp','bp');mk('m-bs','bs')}
+// ---------- RC ----------
+const fRC=logspace(1,1e9,400);
+const drawRC=chart($('rcs'),()=>{const R=10**+$('rcR').value,C=10**+$('rcC').value,fc=1/(2*PI*R*C);return{x0:10,x1:1e9,y0:-80,y1:5,ys:20,xl:'Frequency (Hz)',tick:v=>eng(v,'').trim(),
+ series:[{x:fRC,y:fRC.map(f=>-10*Math.log10(1+(f/fc)**2)),col:PRU,w:2.6}],marks:[{x:fc,y:-3}]}});
+function updRC(){const R=10**+$('rcR').value,C=10**+$('rcC').value;$('rcRo').textContent=eng(R,'Ω');$('rcCo').textContent=eng(C,'F');$('rcf').textContent=eng(1/(2*PI*R*C),'Hz');drawRC()}
+['rcR','rcC'].forEach(i=>$(i).addEventListener('input',updRC));updRC();
+// ---------- LC ----------
+const fLC=linspace(60e6,140e6,600);
+function lcData(){const L=10**(+$('lcL').value-7),f0=100e6,C=1/((2*PI*f0)**2*L),r=+$('lcr').value;const els=[{at:'se',kind:'R',R:Math.max(r,1e-9)},{at:'se',kind:'LCs',L,C}];return{L,C,r,els,f0}}
+const drawLC=chart($('lcs'),()=>{const d=lcData(),s=FE.sparams(d.els,50,50,fLC);return{lin:true,x0:60,x1:140,y0:-40,y1:2,ys:10,xl:'Frequency (MHz)',series:[{x:fLC.map(f=>f/1e6),y:s.map(p=>p.s21),col:PRU,w:2.6}],marks:[{y:-3}]}});
+function updLC(){const d=lcData(),Q=2*PI*d.f0*d.L/(100+d.r),il=-FE.sparams(d.els,50,50,[d.f0])[0].s21;$('lcLo').textContent=eng(d.L,'H');$('lcro').textContent=d.r.toFixed(1)+' Ω';
+ $('lcf').textContent='100 MHz';$('lcq').textContent=Q.toFixed(1);$('lcil').textContent=il.toFixed(2)+' dB';drawLC()}
+['lcL','lcr'].forEach(i=>$(i).addEventListener('input',updLC));updLC();
+// ---------- Butterworth vs Chebyshev ----------
+const wC=logspace(0.1,10,500);
+const drawC=chart($('cmp'),()=>{const n=+$('cn').value,b=FE.lumped({type:'butter',n,rip:0,first:'C',resp:'lp',R0:1,f:1}),c=FE.lumped({type:'cheb',n,rip:0.5,first:'C',resp:'lp',R0:1,f:1});
+ return{x0:.1,x1:10,y0:-80,y1:2,ys:10,xl:'ω / ω_c',tick:v=>sig(v,2),series:[{x:wC,y:FE.sparams(b.els,1,b.RL,wC).map(p=>p.s21),col:PRU,w:2.4},{x:wC,y:FE.sparams(c.els,1,c.RL,wC).map(p=>p.s21),col:CAR,w:2.4}],marks:[{x:1},{x:2}]}});
+function updC(){const n=+$('cn').value;$('cno').textContent=n;const b=FE.lumped({type:'butter',n,rip:0,first:'C',resp:'lp',R0:1,f:1}),c=FE.lumped({type:'cheb',n,rip:0.5,first:'C',resp:'lp',R0:1,f:1});
+ $('cb').textContent=(-FE.sparams(b.els,1,b.RL,[2])[0].s21).toFixed(1)+' dB';$('cc').textContent=(-FE.sparams(c.els,1,c.RL,[2])[0].s21).toFixed(1)+' dB';drawC()}
+$('cn').addEventListener('input',updC);updC();
+// ---------- g table ----------
+{let h='<thead><tr><th>n</th><th></th>'+Array.from({length:8},(_,i)=>`<th class="n">g${i+1}</th>`).join('')+'</tr></thead><tbody>';
+ for(let n=1;n<=7;n++)for(const t of ['butter','cheb']){const g=FE.gvals(t,n,0.5);h+=`<tr><td>${t==='butter'?n:''}</td><td>${t==='butter'?'B':'C'}</td>`+Array.from({length:8},(_,i)=>`<td class="n">${g[i+1]!=null?g[i+1].toFixed(4):''}</td>`).join('')+'</tr>'}
+ $('gtable').innerHTML=h+'</tbody>'}
+// ---------- BP example ----------
+{const l=FE.lumped({type:'cheb',n:3,rip:0.5,first:'C',resp:'bp',R0:50,f:1e9,bw:1e8});schematic($('s-bp'),l.els,50,l.RL);const f=linspace(0.7e9,1.3e9,600),s=FE.sparams(l.els,50,l.RL,f);
+ chart($('c-bp'),()=>({lin:true,x0:700,x1:1300,y0:-60,y1:2,ys:10,xl:'Frequency (MHz)',series:[{x:f.map(v=>v/1e6),y:s.map(p=>p.s11),col:CAR,w:1.6},{x:f.map(v=>v/1e6),y:s.map(p=>p.s21),col:PRU,w:2.6}],marks:[{x:950},{x:1050}]}))}
+// ---------- stub reactance ----------
+{const f=linspace(0.01,5,800);const th=f.map(x=>x*PI/4);const br=y=>y.map((v,i)=>i&&Math.abs(v-y[i-1])>5?null:v);
+ chart($('stub'),()=>({lin:true,x0:0,x1:5,y0:-4,y1:4,ys:1,zero:true,yl:'X/Z₀',xl:'f / f₁',series:[{x:f,y:f,col:MUT,w:1.6,dash:true},{x:f,y:br(th.map(t=>-1/Math.tan(t))),col:CAR,w:2.4},{x:f,y:br(th.map(t=>Math.tan(t))),col:PRU,w:2.4}],marks:[{x:1},{x:4}]}))}
+// ---------- microstrip widths ----------
+$('msout').innerHTML=[20,50,75,120].map(Z=>{const r=FE.msSynth(Z,3.55);return `<div>${Z} Ω line<b>${(r.u*0.508).toFixed(2)} mm</b></div>`}).join('');
+// ---------- Kuroda ----------
+{const o={type:'cheb',n:3,rip:0.5,R0:50,f:1e9},k=FE.kurodaLPF(o),lp=FE.lumped({...o,first:'L',resp:'lp'}),f=linspace(1e7,5e9,900);
+ const s=FE.sparams(k.blocks,50,k.RL,f),r=FE.sparams(lp.els,50,lp.RL,f);
+ chart($('c-ku'),()=>({lin:true,x0:0,x1:5,y0:-60,y1:2,ys:10,xl:'Frequency (GHz)',series:[{x:f.map(v=>v/1e9),y:r.map(p=>p.s21),col:MUT,w:1.6,dash:true},{x:f.map(v=>v/1e9),y:s.map(p=>p.s21),col:PRU,w:2.6}],marks:[{x:1},{x:2},{x:4}]}));
+ $('t-ku').innerHTML='<thead><tr><th>Element</th><th class="n">Z₀ (Ω)</th><th class="n">Length at f_c</th><th class="n">W on 4003C (mm)</th></tr></thead><tbody>'+k.blocks.map(b=>`<tr><td>${esc(b.name.replace('UE','Unit element').replace('Stub','Open stub'))}</td><td class="n">${b.Z.toFixed(1)}</td><td class="n">λ/8</td><td class="n">${(FE.msSynth(b.Z,3.55).u*0.508).toFixed(3)}</td></tr>`).join('')+'</tbody>'}
+// ---------- stepped ----------
+let stp;{const o={type:'cheb',n:5,rip:0.5,first:'C',R0:50,Zh:120,Zl:20,f:1e9};stp=FE.steppedLPF(o);const lp=FE.lumped({...o,resp:'lp'}),f=logspace(5e7,5e9,600);
+ const s=FE.sparams(stp.blocks,50,stp.RL,f),r=FE.sparams(lp.els,50,lp.RL,f);
+ chart($('c-st'),()=>({x0:.05,x1:5,y0:-70,y1:2,ys:10,xl:'Frequency (GHz)',series:[{x:f.map(v=>v/1e9),y:r.map(p=>p.s21),col:MUT,w:1.6,dash:true},{x:f.map(v=>v/1e9),y:s.map(p=>p.s21),col:PRU,w:2.6}],marks:[{x:1}]}))}
+const ms=Z=>FE.msSynth(Z,3.55),lenmm=(th,f,ee)=>FE.lengthOf(th,f,ee)*1e3;
+{const svg=$('l-st'),draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const parts=stp.blocks.map(b=>{const m=ms(b.Z);return{W:m.u*0.508,L:lenmm(b.th,b.f0,m.ee),name:b.role+''}}),fw=ms(50).u*0.508;
+ const tot=parts.reduce((a,p)=>a+p.L,0)+2*6,sc=(W-30)/tot;let x=15,yc=H/2-6,g='';const cu='fill="var(--cu)" fill-opacity=".85"';
+ g+=`<rect x="${x}" y="${yc-fw*sc/2}" width="${6*sc}" height="${fw*sc}" ${cu}/>`;x+=6*sc;parts.forEach((p,i)=>{g+=`<rect x="${x}" y="${yc-Math.max(p.W*sc,1.5)/2}" width="${p.L*sc}" height="${Math.max(p.W*sc,1.5)}" ${cu}/>`;g+=`<text x="${x+p.L*sc/2}" y="${H-6}" text-anchor="middle">${(i%2?'L':'C')+(i+1)}</text>`;x+=p.L*sc});
+ g+=`<rect x="${x}" y="${yc-fw*sc/2}" width="${6*sc}" height="${fw*sc}" ${cu}/>`;svg.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(svg);ros.push(ro)}
+// ---------- coupled line ----------
+let cl;{const o={type:'cheb',n:3,rip:0.5,f:2e9,bw:2e8,R0:50};cl=FE.coupledBPF(o);const f=linspace(0.05e9,6.5e9,1400),s=FE.sparams(cl.blocks,50,50,f);
+ chart($('c-cl'),()=>({lin:true,x0:0,x1:6.5,y0:-70,y1:2,ys:10,xl:'Frequency (GHz)',series:[{x:f.map(v=>v/1e9),y:s.map(p=>p.s11),col:CAR,w:1.4},{x:f.map(v=>v/1e9),y:s.map(p=>p.s21),col:PRU,w:2.4}],marks:[{x:2},{x:4},{x:6}]}));
+ const rows=cl.blocks.map(b=>({...b,m:FE.cmsSynthExact(b.Ze,b.Zo,3.55)}));
+ $('t-cl').innerHTML='<thead><tr><th>Section</th><th class="n">JZ₀</th><th class="n">Z₀e (Ω)</th><th class="n">Z₀o (Ω)</th><th class="n">W (mm)</th><th class="n">S (mm)</th></tr></thead><tbody>'+rows.map((b,i)=>`<tr><td>${i+1}</td><td class="n">${b.J.toFixed(4)}</td><td class="n">${b.Ze.toFixed(2)}</td><td class="n">${b.Zo.toFixed(2)}</td><td class="n">${(b.m.u*0.508).toFixed(3)}</td><td class="n">${(b.m.s*0.508).toFixed(3)}</td></tr>`).join('')+'</tbody>';
+ const svg=$('l-cl'),draw=()=>{const W=svg.clientWidth,H=svg.clientHeight;if(!W)return;const l=lenmm(PI/2,2e9,rows[0].m.ee),fw=ms(50).u*0.508,sc=(W-30)/(l*(rows.length+1.8)),tot=rows.reduce((a,r)=>a+(r.m.u+r.m.s)*0.508,0)+fw*2,sy=Math.min(sc*10,(H-40)/tot);
+  const py=v=>Math.max(v*sy,2),cu='fill="var(--cu)" fill-opacity=".85"';let x=15+0.4*l*sc,yc=10,wPrev=fw,g=`<rect x="15" y="${yc}" width="${1.4*l*sc}" height="${py(fw)}" ${cu}/>`;
+  rows.forEach((r,i)=>{const last=i===rows.length-1,wid=last?fw:r.m.u*0.508,y2=yc+py(wPrev)+py(r.m.s*0.508),len=last?1.4*l:2*l;g+=`<rect x="${x}" y="${y2}" width="${len*sc}" height="${py(wid)}" ${cu}/>`;x+=l*sc;yc=y2;wPrev=wid});svg.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(svg);ros.push(ro)}
+// ---------- MMR mini explorer ----------
+const fM=linspace(0.02e9,4e9,1000);let MMD=null;
+const drawMM=chart($('c-mm'),()=>MMD);
+function updMM(){const k=$('mk').value,p={f0:1e9,Y1:9.4,Y2:9.4*+$('my2').value,th1:+$('mt1').value,th2:+$('mt2').value};
+ $('mt1o').textContent=p.th1+'°';$('mt2o').textContent=p.th2+'°';$('my2o').textContent=(+$('my2').value).toFixed(2);
+ const br=y=>y.map((v,i)=>i&&Math.abs(v-y[i-1])>60?null:Math.max(-60,Math.min(60,v)));
+ const ye=fM.map(f=>FE.mmrY(k,p,f,'e')),yo=fM.map(f=>FE.mmrY(k,p,f,'o')),re=FE.roots(f=>FE.mmrY(k,p,f,'e'),fM[0],fM[fM.length-1]),ro=FE.roots(f=>FE.mmrY(k,p,f,'o'),fM[0],fM[fM.length-1]);
+ MMD={lin:true,x0:0,x1:4,y0:-40,y1:40,ys:10,zero:true,yl:'mS',xl:'Frequency (GHz)',series:[{x:fM.map(f=>f/1e9),y:br(ye),col:PRU,w:2.2},{x:fM.map(f=>f/1e9),y:br(yo),col:CAR,w:2.2}],pts:[...re.map(f=>({x:f/1e9,y:0,col:PRU})),...ro.map(f=>({x:f/1e9,y:0,col:CAR}))]};drawMM();
+ const fe=re[0],fo=ro[0];$('mout').innerHTML=`<div>First even mode<b>${fe?(fe/1e9).toFixed(3)+' GHz':'–'}</b></div><div>First odd mode<b>${fo?(fo/1e9).toFixed(3)+' GHz':'–'}</b></div>`+(fe&&fo?`<div>Ratio<b>${(Math.max(fe,fo)/Math.min(fe,fo)).toFixed(3)}</b></div>`:'');
+ $('my2').previousElementSibling.textContent=k==='sir'?'Y₂/Y₁ (centre)':'Y₂/Y₁ (stub)'}
+['mk','mt1','mt2','my2'].forEach(i=>$(i).addEventListener('input',updMM));updMM();
+}
+
+</script>
+<script defer src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-chtml.js"></script>
+</body>
+</html>

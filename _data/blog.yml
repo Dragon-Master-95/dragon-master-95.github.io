@@ -1,20 +1,16 @@
+# Blog cards on the home page, newest first.
 # `url` is optional — set it once the post exists in _posts/ so the card links through to
-# the full article. Omit it (like the two placeholders below) to keep a card as a teaser only.
+# the full article. Omit it to keep a card as a teaser only.
+- tag: "Instrumentation"
+  title: "Filter Design from First Principles: From Lumped Prototypes to Multi-Band Microwave Filters"
+  excerpt: "A five-part course, from decibels and resonance to Chebyshev prototypes, microstrip stub and coupled-line filters, and the multi-mode resonators behind multi-band RF front ends, with live, interactive plots."
+  status: "Live"
+  read_time: "30 min read"
+  url: "/blog/2026/12/11/filter-design-from-first-principles/"
+
 - tag: "Radio Astronomy"
   title: "Why Low-Frequency Radio Astronomy Is So Hard — And So Rewarding"
   excerpt: "The ionosphere is both a window and a wall. Understanding why frequencies below 100 MHz are both scientifically rich and technically treacherous."
   status: "Live"
   read_time: "5 min read"
   url: "/blog/2026/07/29/why-low-frequency-radio-astronomy-is-so-hard/"
-
-- tag: "Instrumentation"
-  title: "From Simulation to Prototype: Building Wideband Antennas for Space"
-  excerpt: "A behind-the-scenes look at the journey from CST models to physical hardware — where theory meets the soldering iron."
-  status: "Coming Soon"
-  read_time: "7 min read"
-
-- tag: "Space Weather"
-  title: "Reading the Sun's Magnetic Heartbeat Through Interplanetary Scintillation"
-  excerpt: "How fluctuations in distant radio source signals reveal the invisible structure of the solar wind and its long-term changes."
-  status: "Coming Soon"
-  read_time: "6 min read"

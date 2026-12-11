@@ -19,7 +19,7 @@
       --font-body:  'Libre Baskerville', Georgia, serif;
     }
 
-    html { scroll-behavior: smooth; }
+    html { scroll-behavior: smooth; scroll-padding-top: 80px; }
 
     body {
       background: var(--bg);
@@ -56,6 +56,11 @@
     .nav-links a:hover { color:var(--gold); }
     .nav-links a.nav-highlight { color:var(--gold); border:1px solid rgba(232,184,109,.45); padding:.35rem .75rem; text-shadow:0 0 8px rgba(232,184,109,.35); }
     .nav-links a.nav-highlight:hover { color:#080b10; background:var(--gold); text-shadow:none; }
+    .nav-toggle { display:none; background:none; border:1px solid var(--line2); width:42px; height:38px; padding:0 10px; cursor:pointer; flex-direction:column; justify-content:center; gap:5px; }
+    .nav-toggle span { display:block; height:1.5px; background:var(--bright); transition:transform .25s, opacity .25s; }
+    .nav-toggle[aria-expanded="true"] span:nth-child(1) { transform:translateY(6.5px) rotate(45deg); }
+    .nav-toggle[aria-expanded="true"] span:nth-child(2) { opacity:0; }
+    .nav-toggle[aria-expanded="true"] span:nth-child(3) { transform:translateY(-6.5px) rotate(-45deg); }
 
     /* ── HERO ───────────────────────────────── */
     #hero {
@@ -237,6 +242,10 @@
     #markdown-toc ul { list-style:none; margin:.5rem 0 0 1.25rem; }
     #markdown-toc a { font-size:.85rem; }
 
+    .post-wide { max-width:1240px; }
+    .post-wide .post-head { max-width:900px; }
+    .post-wide-body { margin-top:2.5rem; }
+
     .post-tag-row { display:flex; flex-wrap:wrap; gap:.45rem; margin-top:3rem; padding-top:2rem; border-top:1px solid var(--line); }
 
     /* ── TOOLS PAGE ─────────────────────────── */
@@ -283,8 +292,14 @@
 
     /* ── RESPONSIVE ─────────────────────────── */
     @media(max-width:1024px) {
-      nav { padding:1.2rem 2rem; }
-      .nav-links { display:none; }
+      nav { padding:1rem 1.5rem; }
+      .nav-toggle { display:flex; }
+      .nav-links { display:none; position:absolute; top:100%; left:0; right:0; flex-direction:column; gap:0; padding:.5rem 1.5rem 1.25rem; background:rgba(8,11,16,.97); border-bottom:1px solid var(--line); }
+      .nav-links.open { display:flex; }
+      .nav-links li { border-bottom:1px solid var(--line); }
+      .nav-links li:last-child { border-bottom:none; }
+      .nav-links a { display:block; padding:1rem 0; font-size:.72rem; }
+      .nav-links a.nav-highlight { border:none; padding:1rem 0; }
       section { padding:5rem 2rem; }
       #hero { padding:8rem 2rem 4rem; }
       .tools-hero { padding-top:8rem; }
@@ -294,3 +309,37 @@
       .projects-grid { grid-template-columns:1fr; }
       footer { flex-direction:column; gap:1rem; text-align:center; padding:2rem; }
     }
+
+    @media(max-width:600px) {
+      section { padding:4rem 1.25rem; }
+      #hero { padding:7rem 1.25rem 3.5rem; min-height:auto; }
+      .tools-hero { padding-top:7rem; }
+      .post { padding:7rem 1rem 3rem; }
+      .hero-eyebrow { letter-spacing:.12em; font-size:.6rem; }
+      .hero-title { font-size:.7rem; letter-spacing:.1em; }
+      .hero-desc { font-size:.95rem; }
+      .hero-ctas .btn { padding:.75rem 1.25rem; }
+      .hero-stats { flex-wrap:wrap; gap:1.5rem 2.25rem; margin-top:2.5rem; }
+      .stat-n { font-size:1.8rem; }
+      .hero-orb { width:420px; height:420px; right:-40%; }
+      .sec-rule { margin:1.25rem 0 2rem; }
+      .skill-block, .research-card, .blog-card { padding:1.75rem 1.25rem; }
+      .about-card { padding:1.4rem; }
+      .pub-tabs { width:100%; }
+      .pub-tab { flex:1; padding:.7rem .5rem; letter-spacing:.06em; font-size:.58rem; }
+      .pub-item { grid-template-columns:1fr; gap:.4rem; }
+      .contact-email-row { flex-wrap:wrap; }
+      .contact-email { font-size:.74rem; word-break:break-all; }
+      .social-row { gap:.75rem; }
+      .post-title { font-size:1.65rem; }
+      .post-meta { gap:.5rem 1.25rem; }
+      .post-body table { display:block; overflow-x:auto; }
+      footer { padding:1.5rem 1rem; }
+    }
+
+    /* Touch devices: no custom cursor */
+    @media (hover:none), (pointer:coarse) {
+      body, .btn, .pub-tab, .copy-btn, .blog-card-link { cursor:auto; }
+      .cursor, .cursor-trail { display:none; }
+    }
+

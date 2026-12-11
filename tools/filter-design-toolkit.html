@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filter Design Toolkit — Harsha Avinash Tanti, PhD</title>
+<meta name="description" content="Interactive RF and microwave filter design toolkit: Butterworth and Chebyshev prototypes, lumped and microstrip realisations, live S-parameters, SPICE netlist and a multi-mode resonator explorer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=JetBrains+Mono:wght@300;400;500&family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#080b10;--bg2:#0d1119;--ink:#c8d4e8;--bright:#eaf0fc;--mute:#8391a8;--rule:rgba(255,255,255,.09);--line2:rgba(255,255,255,.14);--soft:#121824;--pru:#3dd9c0;--car:#ff6b6b;--cu:#e8b86d;--gold2:#f5d08a;--sub:#1b231a;
+ --serif:'Playfair Display',Georgia,serif;--mono:'JetBrains Mono',monospace;--body:'Libre Baskerville',Georgia,serif}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:13.5px/1.6 var(--mono);overflow-x:clip}
+p{font-family:var(--body);font-size:14.5px;line-height:1.8}
+b{color:var(--bright);font-weight:500}
+h1,h2,h3{font-family:var(--serif);font-weight:900;color:var(--bright);line-height:1.08;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h3{font-weight:700}
+h2{font-size:clamp(26px,3vw,34px);margin-bottom:10px}
+h3{font-size:19px;margin:22px 0 8px}
+p{margin:0 0 10px}
+.band{padding:clamp(22px,3.4vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.fig{position:relative;min-height:340px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.scroll{overflow-x:auto}
+.cap{font-family:var(--mono);font-size:12px;line-height:1.6;color:var(--mute);margin-top:6px}
+svg text{font-family:var(--mono);font-size:11px;fill:var(--ink)}
+label{display:grid;gap:4px;font-size:11px;letter-spacing:.06em;color:var(--mute)}
+select,input[type=number]{font:14px var(--mono);padding:7px 9px;border:1px solid var(--line2);border-radius:0;background:var(--bg);color:var(--bright);min-height:42px;width:100%}
+select:disabled,input:disabled{opacity:.45}
+select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--cu);outline-offset:1px}
+button{font:500 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;min-height:42px;padding:0 16px;border-radius:0;border:1px solid var(--line2);background:transparent;color:var(--ink);cursor:pointer;transition:all .25s}
+button:hover:not(:disabled){border-color:var(--cu);color:var(--cu)}
+button:disabled{opacity:.45;cursor:default}
+button.pri{background:var(--cu);border-color:var(--cu);color:#080b10}
+button.pri:hover{background:var(--gold2);color:#080b10}
+table.t{border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums;width:100%}
+table.t th,table.t td{padding:6px 10px;text-align:right;border-bottom:1px solid var(--rule);white-space:nowrap}
+table.t th{font-weight:500;color:var(--cu);border-bottom:1px solid rgba(232,184,109,.4);font-size:12px}
+table.t td:first-child,table.t th:first-child,table.t .l{text-align:left}
+.warn{color:var(--car);font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* site header bar */
+.site{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;padding:14px max(4vw,16px);border-bottom:1px solid var(--rule);background:var(--bg2)}
+.site .logo{font:700 16px var(--serif);color:var(--bright);text-decoration:none}
+.site .logo span{color:var(--cu);font-style:italic}
+.site .links{display:flex;gap:8px;flex-wrap:wrap}
+.site .links a{font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;color:var(--mute);text-decoration:none;border:1px solid var(--rule);padding:7px 12px;transition:all .25s}
+.site .links a:hover{color:var(--cu);border-color:var(--cu)}
+.site .links a.on{color:var(--cu);border-color:rgba(232,184,109,.45)}
+.foot{border-top:1px solid var(--rule);padding:22px max(4vw,16px);display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--mute);letter-spacing:.06em}
+.foot a{color:var(--cu);text-decoration:none}
+@media(max-width:600px){body .ctl .row{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<div class="site" role="banner">
+ <a class="logo" href="/">H<span>.</span>A<span>.</span> Tanti</a>
+ <nav class="links" aria-label="Site"><a href="/">&#8962; Home</a><a href="/tools/" class="on">&larr; All Tools</a><a href="/blog/2026/12/11/filter-design-from-first-principles/">Theory</a></nav>
+</div>
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:end;justify-content:space-between;border-bottom:1px solid var(--rule)}
+.top h1{font-size:clamp(32px,4.4vw,54px)}
+.top .eyebrow{font-size:10.5px;letter-spacing:.25em;text-transform:uppercase;color:var(--cu);margin:0 0 12px}
+.top .theory{display:inline-block;margin-top:14px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--cu);text-decoration:none;border-bottom:1px solid rgba(232,184,109,.35)}
+.top .theory:hover{color:var(--gold2)}
+.top p{max-width:68ch;color:var(--ink);margin:14px 0 0}
+.nav{display:flex;gap:4px 24px;padding:8px max(4vw,16px);border-bottom:1px solid var(--rule);background:rgba(8,11,16,.94);backdrop-filter:blur(16px);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap}
+.nav a{color:var(--mute);text-decoration:none;padding:8px 0;flex:none}
+.nav a:hover{color:var(--cu)}
+@media(min-width:900px){.nav{position:sticky;top:0;z-index:5}}
+.dz{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:24px;align-items:start}
+.ctl{background:var(--soft);border:1px solid var(--rule);padding:14px;display:grid;gap:10px}
+.ctl .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ctl fieldset{border:0;border-top:1px solid var(--rule);margin:4px 0 0;padding:10px 0 0;display:grid;gap:10px}
+.ctl legend{font:500 10.5px var(--mono);letter-spacing:.2em;text-transform:uppercase;color:var(--cu);padding:0 6px 0 0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-bottom:10px}
+.kpis div{border-top:2px solid var(--pru);padding-top:6px;font-size:11px;letter-spacing:.03em;color:var(--mute)}
+.kpis b{display:block;font-family:var(--serif);font-size:clamp(19px,2vw,24px);color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.leg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:11.5px;color:var(--mute);margin:2px 0 4px}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+#rsp{min-height:400px}
+.msg{font-size:13px;margin:6px 0 0}
+.msg p{margin:2px 0;font-family:var(--mono);font-size:12px;line-height:1.6}
+.panel{border:1px solid var(--rule);padding:8px}
+.sch path,.sch line,.sch circle{stroke:var(--ink);fill:none;stroke-width:1.6}
+.sch .dot{fill:var(--ink)}
+.sch text.v{fill:var(--mute)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+pre.code{background:var(--soft);border:1px solid var(--rule);padding:10px;font:12px/1.55 var(--mono);color:var(--ink);max-height:260px;overflow:auto;margin:8px 0 0}
+#lay{min-height:220px}
+@media(max-width:900px){.dz{grid-template-columns:minmax(0,1fr)}.dz>div{order:-1}#rsp{min-height:320px}}
+</style>
+<header class="band top">
+ <div>
+  <p class="eyebrow">Web Tool · RF Instrumentation</p>
+  <h1>Filter Design Toolkit</h1>
+  <p>Specify the filter, pick a prototype and a realisation, and get element values, microstrip dimensions, a live S-parameter response and a SPICE netlist. Every curve on this page is computed from the circuit it shows.</p>
+  <a class="theory" href="/blog/2026/12/11/filter-design-from-first-principles/">New to filter design? Read the theory first &rarr;</a>
+ </div>
+</header>
+<nav class="nav scroll" aria-label="Sections"><a href="#design">Designer</a><a href="#elements">Element values</a><a href="#gtab">g-value tables</a><a href="#ms">Microstrip calculator</a><a href="#mmr">Multi-mode resonator explorer</a><a href="#notes">Method notes</a></nav>
+
+<section class="band" id="design">
+ <div class="wrap dz">
+  <form class="ctl" id="f" onsubmit="return false" aria-label="Filter specification">
+   <div class="row">
+    <label>Prototype<select id="type"><option value="butter">Butterworth</option><option value="cheb" selected>Chebyshev</option></select></label>
+    <label>Ripple (dB)<input id="rip" type="number" step="0.01" min="0.01" max="3" value="0.5"></label>
+   </div>
+   <div class="row">
+    <label>Response<select id="resp"><option value="lp" selected>Lowpass</option><option value="hp">Highpass</option><option value="bp">Bandpass</option><option value="bs">Bandstop</option></select></label>
+    <label>Order n<input id="n" type="number" step="1" min="1" max="10" value="5"></label>
+   </div>
+   <div class="row">
+    <label><span id="fl">Cutoff (MHz)</span><input id="f0" type="number" step="any" min="0" value="1000"></label>
+    <label id="bwl">Bandwidth (MHz)<input id="bw" type="number" step="any" min="0" value="100"></label>
+   </div>
+   <div class="row">
+    <label>R₀ (Ω)<input id="r0" type="number" step="any" min="1" value="50"></label>
+    <label>First element<select id="first"><option value="C">Shunt (π)</option><option value="L">Series (T)</option></select></label>
+   </div>
+   <fieldset><legend>Order from a specification</legend>
+    <div class="row">
+     <label><span id="fsl">Stopband edge (MHz)</span><input id="fs" type="number" step="any" min="0" value="2000"></label>
+     <label>Min. rejection (dB)<input id="as" type="number" step="any" min="1" value="40"></label>
+    </div>
+    <button type="button" id="useN">Use minimum order: <span id="nmin">–</span></button>
+   </fieldset>
+   <fieldset><legend>Realisation</legend>
+    <label>Build it as<select id="real"></select></label>
+    <div class="row" id="zrow">
+     <label>Z high (Ω)<input id="zh" type="number" step="any" min="1" value="120"></label>
+     <label>Z low (Ω)<input id="zl" type="number" step="any" min="1" value="20"></label>
+    </div>
+    <div class="row">
+     <label><span>Substrate ε<sub>r</sub></span><input id="er" type="number" step="any" min="1" value="3.55"></label>
+     <label>Height h (mm)<input id="h" type="number" step="any" min="0.01" value="0.508"></label>
+    </div>
+    <label>Substrate preset<select id="subp"><option value="">Choose…</option><option value="3.55,0.508">Rogers 4003C, 0.508 mm</option><option value="3.66,0.762">Rogers 4350B, 0.762 mm</option><option value="2.2,0.787">RT/duroid 5880, 0.787 mm</option><option value="4.4,1.6">FR-4, 1.6 mm</option><option value="10.2,0.635">RT/duroid 6010, 0.635 mm</option></select></label>
+   </fieldset>
+   <button type="button" class="pri" id="reset">Reset to the example</button>
+  </form>
+  <div>
+   <div class="kpis" id="kpis"></div>
+   <div class="leg"><span><i style="background:var(--pru)"></i>|S21|</span><span><i style="background:var(--car)"></i>|S11|</span><span id="legref"><i style="background:none;border-top:2px dashed var(--mute);height:0"></i>Lumped prototype</span></div>
+   <div class="fig" id="rsp"><svg id="rsps" role="img" aria-label="S-parameter response of the designed filter"></svg></div>
+   <div class="btns"><button type="button" id="zoom">Wide view</button><span class="cap" id="axisnote"></span></div>
+   <div class="msg" id="msg"></div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="elements" style="border-top:1px solid var(--rule)">
+ <div class="wrap">
+  <h2 id="eh">Element values</h2>
+  <div id="steps" class="cap" style="font-size:14px;color:var(--ink);margin-bottom:10px"></div>
+  <div class="panel scroll sch" id="sch"></div>
+  <div class="panel fig" id="lay" style="margin-top:12px"><svg id="lays" role="img" aria-label="Microstrip layout sketch"></svg></div>
+  <p class="cap" id="laycap"></p>
+  <div class="scroll" style="margin-top:12px"><table class="t" id="tab"></table></div>
+  <div class="btns"><button type="button" id="cpT">Copy table</button><button type="button" id="cpS">Copy SPICE netlist</button><span class="cap" id="cpmsg" role="status"></span></div>
+  <pre class="code" id="spice"></pre>
+ </div>
+</section>
+
+<section class="band" id="gtab" style="border-top:1px solid var(--rule)">
+ <div class="wrap">
+  <h2>g-value tables</h2>
+  <p class="cap" style="font-size:14px">Normalized prototype elements g<sub>1</sub>…g<sub>n</sub> and the load g<sub>n+1</sub> (g<sub>0</sub> = 1) for the prototype type and ripple chosen above. These are the numbers the classic filter-table books print.</p>
+  <div class="scroll"><table class="t" id="gt"></table></div>
+ </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+.res{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:10px;margin-top:12px}
+.res div{background:var(--soft);border-left:2px solid var(--pru);padding:8px 10px;font-size:11px;color:var(--mute)}
+.res b{display:block;font-family:var(--serif);font-size:20px;color:var(--bright);font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+.mmrctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px}
+#mmrc{min-height:320px}
+#mmrpic{min-height:150px}
+</style>
+<section class="band" id="ms" style="border-top:1px solid var(--rule)">
+ <div class="wrap">
+  <h2>Microstrip calculator</h2>
+  <p class="cap" style="font-size:14px">Uses the substrate set in the designer. Single lines use the Hammerstad–Wheeler formulas; coupled lines use the Garg–Bahl model solved numerically. Treat both as a first pass before EM simulation.</p>
+  <div class="two">
+   <div class="ctl" style="background:none">
+    <h3 style="margin-top:0">Single line</h3>
+    <div class="row"><label>Z₀ (Ω)<input id="mz" type="number" step="any" min="5" value="50"></label><label>Frequency (MHz)<input id="mf" type="number" step="any" min="0" value="1000"></label></div>
+    <label>Electrical length θ (°)<input id="mth" type="number" step="any" min="0" value="90"></label>
+    <div class="res" id="mres"></div>
+   </div>
+   <div class="ctl" style="background:none">
+    <h3 style="margin-top:0">Edge-coupled pair</h3>
+    <div class="row"><label>Z₀e (Ω)<input id="cze" type="number" step="any" min="5" value="70.6"></label><label>Z₀o (Ω)<input id="czo" type="number" step="any" min="5" value="39.2"></label></div>
+    <label>Frequency (MHz) for a λ/4 section<input id="cf" type="number" step="any" min="0" value="2000"></label>
+    <div class="res" id="cres"></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="mmr" style="border-top:1px solid var(--rule)">
+ <div class="wrap">
+  <h2>Multi-mode resonator explorer</h2>
+  <p style="max-width:75ch">Multi-band filters are built from resonators that ring at several frequencies at once. Each resonator here is symmetric, so it can be split into an even-mode half (open at the symmetry plane) and an odd-mode half (shorted there). A resonance occurs where the half circuit's input admittance crosses zero. Electrical lengths are given at f₀ and scale with frequency. The method follows chapter 2 of Bi et al., <i>Design and Analysis of Multi-Band Filtering Circuits</i> (Springer, 2022).</p>
+  <div class="two">
+   <div>
+    <div class="mmrctl">
+     <label>Resonator<select id="mk"><option value="open">Open-stub loaded</option><option value="short">Short-stub loaded</option><option value="sir">Stepped-impedance (SIR)</option></select></label>
+     <label>f₀ (GHz)<input id="mf0" type="number" step="any" min="0.01" value="1"></label>
+     <label>Y₁ (mS)<input id="my1" type="number" step="any" min="0.1" value="9.4"></label>
+     <label>θ₁ (°)<input id="mt1" type="number" step="any" min="1" value="60"></label>
+     <label id="my2l">Y₂ (mS)<input id="my2" type="number" step="any" min="0.1" value="10.7"></label>
+     <label id="mt2l">θ₂ (°)<input id="mt2" type="number" step="any" min="1" value="40"></label>
+     <label>Sweep to (× f₀)<input id="msw" type="number" step="any" min="1" value="4"></label>
+    </div>
+    <div class="fig" id="mmrpic" style="margin-top:12px"><svg id="mmrps" role="img" aria-label="Resonator sketch"></svg></div>
+    <div class="res" id="mmrres"></div>
+    <p class="cap" id="mmrnote"></p>
+   </div>
+   <div>
+    <div class="leg"><span><i style="background:var(--pru)"></i>Even mode, Im Y<sub>e</sub></span><span><i style="background:var(--car)"></i>Odd mode, Im Y<sub>o</sub></span><span>● resonance</span></div>
+    <div class="fig" id="mmrc"><svg id="mmrcs" role="img" aria-label="Even and odd mode input susceptance against frequency"></svg></div>
+    <p class="cap">Susceptance in mS, clipped to ±40 mS so the zero crossings are visible.</p>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="band" id="notes" style="border-top:1px solid var(--rule)">
+ <div class="wrap" style="max-width:820px">
+  <h2>Method notes</h2>
+  <p><b>Prototypes.</b> Butterworth and Chebyshev g-values come from the closed-form expressions (Matthaei, Young and Jones; Pozar §8.3). For even-order Chebyshev filters the load g<sub>n+1</sub> is not 1, so the terminating resistance shown differs from R₀. That is correct, not a bug.</p>
+  <p><b>Transformations</b> follow Pozar Table 8.6, with Δ = BW/f₀. The bandpass and bandstop mappings are geometric about f₀ = √(f₁f₂).</p>
+  <p><b>Stepped-impedance lowpass</b> filters set βℓ = g·R₀/Z<sub>high</sub> for inductors and βℓ = g·Z<sub>low</sub>/R₀ for capacitors at cutoff. The approximation holds below about cutoff; expect the real cutoff and roll-off to differ a little, as the plot shows.</p>
+  <p><b>Richards–Kuroda stub lowpass filters</b> use λ/8 lines at cutoff. Unit elements are added at both ports, and Kuroda's identity turns each end series stub into a shunt open stub. This exact procedure works for n ≤ 3. Higher orders need more unit elements and give series stubs, so use stepped-impedance there. The response repeats every 4f<sub>c</sub>.</p>
+  <p><b>Coupled-line bandpass</b> filters compute J-inverters from the prototype and set Z₀e,₀o = Z₀[1 ± JZ₀ + (JZ₀)²] (Pozar §8.8). <b>λ/4 stub filters</b> use Z<sub>n</sub> = πZ₀Δ/(4g<sub>n</sub>) (shorted, bandpass) or 4Z₀/(πg<sub>n</sub>Δ) (open, bandstop). Distributed responses are computed with ideal, lossless TEM lines, with no junction or end effects.</p>
+  <p><b>Checks.</b> The engine reproduces Pozar’s worked examples: the coupled-line BPF (70.61/39.24 Ω, 56.64/44.77 Ω), the 6th-order stepped-impedance filter (11.9°…12.4°), the Kuroda stub filter (64.9 Ω stubs, 217.4 Ω unit elements) and the 50 Ω line on ε<sub>r</sub> = 2.2 (W/h = 3.08).</p>
+ </div>
+</section>
+<script>
+// ===== Filter design engine (shared by toolkit + theory pages) =====
+const FE=(()=>{
+const C=(r,i=0)=>[r,i],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const div=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return[(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d]},inv=a=>div(C(1),a),abs2=a=>a[0]*a[0]+a[1]*a[1];
+const mm=(X,Y)=>[[add(mul(X[0][0],Y[0][0]),mul(X[0][1],Y[1][0])),add(mul(X[0][0],Y[0][1]),mul(X[0][1],Y[1][1]))],[add(mul(X[1][0],Y[0][0]),mul(X[1][1],Y[1][0])),add(mul(X[1][0],Y[0][1]),mul(X[1][1],Y[1][1]))]];
+const I2=()=>[[C(1),C(0)],[C(0),C(1)]];
+const PI=Math.PI;
+// ---- prototypes ----
+function gvals(type,n,rip){const g=[1];
+ if(type==='butter'){for(let k=1;k<=n;k++)g.push(2*Math.sin((2*k-1)*PI/(2*n)));g.push(1);return g}
+ const b=Math.log(1/Math.tanh(rip/17.37)),gm=Math.sinh(b/(2*n)),a=k=>Math.sin((2*k-1)*PI/(2*n)),bb=k=>gm*gm+Math.sin(k*PI/n)**2;
+ g.push(2*a(1)/gm);for(let k=2;k<=n;k++)g.push(4*a(k-1)*a(k)/(bb(k-1)*g[k-1]));g.push(n%2?1:1/Math.tanh(b/4)**2);return g}
+function orderButter(As,ws){return Math.ceil(Math.log10(10**(As/10)-1)/(2*Math.log10(ws)))}
+function orderCheb(As,rip,ws){return Math.ceil(Math.acosh(Math.sqrt((10**(As/10)-1)/(10**(rip/10)-1)))/Math.acosh(ws))}
+// ---- lumped synthesis. first: 'C' (shunt C first, pi) or 'L' (series L first, T)
+// element: {k:'L'|'C'|'Ls'|'Lp'...} use generic: {at:'se'|'sh', kind:'L'|'C'|'LCs'|'LCp', L, C, name}
+function lumped(o){const {type,n,rip,first,resp,R0,f,bw}=o,g=gvals(type,n,rip),w=2*PI*f,els=[];
+ const w0=2*PI*f,D=bw/f;
+ for(let k=1;k<=n;k++){const ser=(first==='L')?(k%2===1):(k%2===0),gk=g[k];
+  if(resp==='lp')els.push(ser?{at:'se',kind:'L',L:gk*R0/w}:{at:'sh',kind:'C',C:gk/(R0*w)});
+  else if(resp==='hp')els.push(ser?{at:'se',kind:'C',C:1/(R0*w*gk)}:{at:'sh',kind:'L',L:R0/(w*gk)});
+  else if(resp==='bp')els.push(ser?{at:'se',kind:'LCs',L:gk*R0/(w0*D),C:D/(w0*gk*R0)}:{at:'sh',kind:'LCp',L:D*R0/(w0*gk),C:gk/(w0*D*R0)});
+  else els.push(ser?{at:'se',kind:'LCp',L:gk*D*R0/w0,C:1/(w0*gk*D*R0)}:{at:'sh',kind:'LCs',L:R0/(w0*gk*D),C:gk*D/(w0*R0)})}
+ // load: g_{n+1} is resistance if g_n is shunt, conductance if g_n is series
+ const lastSer=(first==='L')?(n%2===1):(n%2===0),gn1=g[n+1],RL=lastSer?R0/gn1:R0*gn1;
+ let ci=0,li=0;els.forEach((e,i)=>{e.name=(e.kind==='C'?'C':e.kind==='L'?'L':'X')+(i+1)});
+ return{els,g,R0,RL}}
+// ---- ABCD of blocks at frequency f (Hz) ----
+function abcd(b,f){const w=2*PI*f;
+ const ser=z=>[[C(1),z],[C(0),C(1)]],shu=y=>[[C(1),C(0)],[y,C(1)]];
+ if(b.kind==='L'){const z=C(0,w*b.L);return b.at==='se'?ser(z):shu(inv(z))}
+ if(b.kind==='C'){const y=C(0,w*b.C);return b.at==='se'?ser(inv(y)):shu(y)}
+ if(b.kind==='R'){return b.at==='se'?ser(C(b.R)):shu(C(1/b.R))}
+ if(b.kind==='LCs'){const z=C(0,w*b.L-1/(w*b.C));return b.at==='se'?ser(z):shu(inv(z))}
+ if(b.kind==='LCp'){const y=C(0,w*b.C-1/(w*b.L));return b.at==='se'?ser(inv(y)):shu(y)}
+ const th=b.th*f/b.f0;// electrical length (rad) scales with f
+ if(b.kind==='TL'){const c=Math.cos(th),s=Math.sin(th);return[[C(c),C(0,b.Z*s)],[C(0,s/b.Z),C(c)]]}
+ if(b.kind==='OS'){const y=C(0,Math.tan(th)/b.Z);return b.at==='se'?ser(inv(y)):shu(y)} // open stub
+ if(b.kind==='SS'){const z=C(0,b.Z*Math.tan(th));return b.at==='se'?ser(z):shu(inv(z))} // short stub
+ if(b.kind==='CL'){const c=Math.cos(th),s=Math.sin(th),d=b.Ze-b.Zo,sm=b.Ze+b.Zo,A=sm/d*c; // coupled section, open diagonal ends
+  return[[C(A),C(0,(d*d-sm*sm*c*c)/(2*d*s))],[C(0,2*s/d),C(A)]]}
+ throw new Error('block '+b.kind)}
+function sparams(blocks,R1,R2,fs){return fs.map(f=>{let M=I2();for(const b of blocks)M=mm(M,abcd(b,f));
+ const [A,B]=M[0],[Cc,D]=M[1],den=add(add(mul(A,C(R2)),B),add(mul(Cc,C(R1*R2)),mul(D,C(R1))));
+ const s21=div(C(2*Math.sqrt(R1*R2)),den),s11=div(sub(add(mul(A,C(R2)),B),add(mul(Cc,C(R1*R2)),mul(D,C(R1)))),den);
+ const db=x=>10*Math.log10(Math.max(abs2(x),1e-30));return{f,s21:db(s21),s11:db(s11),ph:Math.atan2(s21[1],s21[0])}})}
+// ---- distributed realisations ----
+// stepped impedance LPF
+function steppedLPF(o){const g=gvals(o.type,o.n,o.rip),out=[];for(let k=1;k<=o.n;k++){const ser=(o.first==='L')?(k%2===1):(k%2===0);
+ out.push(ser?{kind:'TL',Z:o.Zh,th:g[k]*o.R0/o.Zh,f0:o.f,role:'L',g:g[k]}:{kind:'TL',Z:o.Zl,th:g[k]*o.Zl/o.R0,f0:o.f,role:'C',g:g[k]})}
+ const lastSer=(o.first==='L')?(o.n%2===1):(o.n%2===0);return{blocks:out,g,RL:lastSer?o.R0/g[o.n+1]:o.R0*g[o.n+1]}}
+// Richards + Kuroda LPF (series-L-first prototype, n<=3); all lines lambda/8 at fc
+function kurodaLPF(o){const n=o.n;if(n>3)return null;const g=gvals(o.type,n,o.rip),R0=o.R0,th=PI/4,f0=o.f;
+ // normalized elements: series L -> series short stub Z=L, shunt C -> shunt open stub Z=1/C
+ const out=[];// left Kuroda: UE(1)+series stub(L1) -> shunt open stub Za + UE Zb
+ const kL=(Z1,Z2)=>({stub:Z1*(Z1+Z2)/Z2,ue:Z1+Z2});
+ const k1=kL(1,g[1]);out.push({kind:'OS',at:'sh',Z:k1.stub*R0,th,f0,name:'Stub 1'},{kind:'TL',Z:k1.ue*R0,th,f0,name:'UE 1'});
+ if(n>=2)out.push({kind:'OS',at:'sh',Z:R0/g[2],th,f0,name:'Stub 2'});
+ if(n===3){const k3=kL(1,g[3]);out.push({kind:'TL',Z:k3.ue*R0,th,f0,name:'UE 2'},{kind:'OS',at:'sh',Z:k3.stub*R0,th,f0,name:'Stub 3'})}
+ const lastSer=n%2===1;return{blocks:out,g,RL:lastSer?R0/g[n+1]:R0*g[n+1]}}
+// coupled-line BPF (Pozar): N+1 sections lambda/4 at f0
+function coupledBPF(o){const g=gvals(o.type,o.n,o.rip),N=o.n,D=o.bw/o.f,Z0=o.R0,J=[];
+ J.push(Math.sqrt(PI*D/(2*g[1])));for(let k=2;k<=N;k++)J.push(PI*D/(2*Math.sqrt(g[k-1]*g[k])));J.push(Math.sqrt(PI*D/(2*g[N]*g[N+1])));
+ const blocks=J.map((j,i)=>({kind:'CL',Ze:Z0*(1+j+j*j),Zo:Z0*(1-j+j*j),th:PI/2,f0:o.f,J:j,name:'Section '+(i+1)}));return{blocks,g,RL:Z0}}
+// lambda/4 shorted-stub BPF and open-stub BSF (Pozar 8.8)
+function stubBPF(o){const g=gvals(o.type,o.n,o.rip),D=o.bw/o.f,Z0=o.R0,b=[];for(let k=1;k<=o.n;k++){if(k>1)b.push({kind:'TL',Z:Z0,th:PI/2,f0:o.f,name:'λ/4 line'});
+ b.push({kind:'SS',at:'sh',Z:PI*Z0*D/(4*g[k]),th:PI/2,f0:o.f,name:'Stub '+k})}return{blocks:b,g,RL:Z0}}
+function stubBSF(o){const g=gvals(o.type,o.n,o.rip),D=o.bw/o.f,Z0=o.R0,b=[];for(let k=1;k<=o.n;k++){if(k>1)b.push({kind:'TL',Z:Z0,th:PI/2,f0:o.f,name:'λ/4 line'});
+ b.push({kind:'OS',at:'sh',Z:4*Z0/(PI*g[k]*D),th:PI/2,f0:o.f,name:'Stub '+k})}return{blocks:b,g,RL:Z0}}
+// ---- microstrip (Hammerstad / Pozar) ----
+function msAnalyze(u,er){// u=W/h
+ const ee=(er+1)/2+(er-1)/2/Math.sqrt(1+12/u);
+ const Z=u<=1?60/Math.sqrt(ee)*Math.log(8/u+u/4):120*PI/(Math.sqrt(ee)*(u+1.393+0.667*Math.log(u+1.444)));return{Z,ee}}
+function msSynth(Z0,er){const A=Z0/60*Math.sqrt((er+1)/2)+(er-1)/(er+1)*(0.23+0.11/er),B=377*PI/(2*Z0*Math.sqrt(er));
+ let u=8*Math.exp(A)/(Math.exp(2*A)-2);if(u>2||u<0)u=2/PI*(B-1-Math.log(2*B-1)+(er-1)/(2*er)*(Math.log(B-1)+0.39-0.61/er));
+ return{u,ee:msAnalyze(u,er).ee}}
+// coupled microstrip, Akhtarzad approximate synthesis
+function cmsSynth(Ze,Zo,er){const se=msSynth(Ze/2,er).u,so=msSynth(Zo/2,er).u,ch=Math.cosh;
+ const s=2/PI*Math.acosh((ch(PI/2*se)+ch(PI/2*so)-2)/(ch(PI/2*so)-ch(PI/2*se)));
+ const u=1/PI*Math.acosh(0.5*((ch(PI/2*se)-1)+(ch(PI/2*se)+1)*ch(PI/2*s)))-s/2;
+ const ee=(msAnalyze(se,er).ee+msAnalyze(so,er).ee)/2;return{u,s,ee}}
+const lengthOf=(thRad,f,ee)=>thRad/(2*PI)*299792458/(f*Math.sqrt(ee));
+// ---- multi-mode resonator explorer (even/odd half circuits), open-ended resonator
+// returns Yin at the open port end for each mode. th in degrees at f0.
+function mmrY(kind,p,f,mode){const r=f/p.f0,t=d=>Math.tan(d*PI/180*r),ct=d=>1/Math.tan(d*PI/180*r);
+ const xfer=(Y,YL,th)=>{/* admittance through line Y,length th (deg) from load YL (imag only, number) */const tt=t(th);return Y*(YL+Y*tt)/(Y-YL*tt)};
+ // all admittances are purely imaginary: carry b where Y=jb
+ if(kind==='open'){const YL=mode==='e'?(p.Y2/2)*t(p.th2):-1e12;return mode==='e'?xfer(p.Y1,YL,p.th1):-p.Y1*ct(p.th1)}
+ if(kind==='short'){const YL=mode==='e'?-(p.Y2/2)*ct(p.th2):-1e12;return mode==='e'?xfer(p.Y1,YL,p.th1):-p.Y1*ct(p.th1)}
+ if(kind==='sir'){// symmetric SIR: open ends Y1,th1 ; centre section Y2 total 2*th2
+  const YL=mode==='e'?p.Y2*t(p.th2):-p.Y2*ct(p.th2);return xfer(p.Y1,YL,p.th1)}
+ throw new Error(kind)}
+function roots(fn,fa,fb,N=4000){const out=[];let x0=fa,y0=fn(fa);for(let i=1;i<=N;i++){const x1=fa+(fb-fa)*i/N,y1=fn(x1);
+  if(isFinite(y0)&&isFinite(y1)&&Math.sign(y0)!==Math.sign(y1)&&Math.abs(y0)<1e3&&Math.abs(y1)<1e3){let a=x0,b=x1,ya=y0;for(let j=0;j<60;j++){const m=(a+b)/2,ym=fn(m);if(Math.sign(ym)===Math.sign(ya)){a=m;ya=ym}else b=m}
+   const r=(a+b)/2;if(Math.abs(fn(r))<1e-3)out.push(r)}x0=x1;y0=y1}return out}
+// coupled microstrip analysis (Garg & Bahl 1979), u=W/h, g=S/h -> {Ze,Zo,eee,eeo}
+function cmsAnalyze(u,g,er){const e0=8.854e-12,c=299792458;
+ const caps=(eps)=>{const sl=msAnalyze(u,eps),Cp=e0*eps*u,Cf=0.5*(Math.sqrt(sl.ee)/(c*sl.Z)-Cp),A=Math.exp(-0.1*Math.exp(2.33-2.53*u));
+  const Cf2=Cf/(1+A/g*Math.tanh(8*g))*Math.sqrt(eps/sl.ee),k=g/(g+2*u),kp=Math.sqrt(1-k*k);
+  const KK=k*k<=0.5?Math.log(2*(1+Math.sqrt(kp))/(1-Math.sqrt(kp)))/Math.PI:Math.PI/Math.log(2*(1+Math.sqrt(k))/(1-Math.sqrt(k)));
+  const Cga=e0*KK,Cgd=e0*eps/Math.PI*Math.log(1/Math.tanh(Math.PI*g/4))+0.65*Cf*(0.02/g*Math.sqrt(eps)+1-1/(eps*eps));
+  return{Ce:Cp+Cf+Cf2,Co:Cp+Cf+Cga+Cgd}};
+ const d=caps(er),a=caps(1);return{Ze:1/(c*Math.sqrt(d.Ce*a.Ce)),Zo:1/(c*Math.sqrt(d.Co*a.Co)),eee:d.Ce/a.Ce,eeo:d.Co/a.Co}}
+function cmsSynthExact(Ze,Zo,er){let {u,s}=cmsSynth(Ze,Zo,er);if(!(u>0.02)||!isFinite(u))u=0.5;if(!(s>0.02)||!isFinite(s))s=0.3;
+ let x=[Math.log(u),Math.log(s)];const F=x=>{const r=cmsAnalyze(Math.exp(x[0]),Math.exp(x[1]),er);return[Math.log(r.Ze/Ze),Math.log(r.Zo/Zo)]};
+ for(let it=0;it<60;it++){const f=F(x),h=1e-5,J=[[0,0],[0,0]];for(let j=0;j<2;j++){const y=x.slice();y[j]+=h;const fy=F(y);J[0][j]=(fy[0]-f[0])/h;J[1][j]=(fy[1]-f[1])/h}
+  const det=J[0][0]*J[1][1]-J[0][1]*J[1][0];if(!det)break;let dx=[(J[1][1]*f[0]-J[0][1]*f[1])/det,(-J[1][0]*f[0]+J[0][0]*f[1])/det];
+  const m=Math.max(Math.abs(dx[0]),Math.abs(dx[1]));if(m>0.5)dx=dx.map(v=>v*0.5/m);x=[x[0]-dx[0],x[1]-dx[1]];x[1]=Math.max(Math.min(x[1],Math.log(20)),Math.log(0.005));if(Math.hypot(...f)<1e-7)break}
+ const u2=Math.exp(x[0]),s2=Math.exp(x[1]),r=cmsAnalyze(u2,s2,er);return{u:u2,s:s2,Ze:r.Ze,Zo:r.Zo,eee:r.eee,eeo:r.eeo,ee:(r.eee+r.eeo)/2,ok:Math.abs(r.Ze/Ze-1)<1e-3&&Math.abs(r.Zo/Zo-1)<1e-3}}
+return{gvals,orderButter,orderCheb,lumped,abcd,sparams,steppedLPF,kurodaLPF,coupledBPF,stubBPF,stubBSF,msAnalyze,msSynth,cmsSynth,cmsAnalyze,cmsSynthExact,lengthOf,mmrY,roots}})();
+if(typeof module!=='undefined')module.exports=FE;
+
+{
+const $=id=>document.getElementById(id),PI=Math.PI;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sig=(v,p=4)=>String(+(+v).toPrecision(p));
+function eng(v,u){if(!isFinite(v))return '–';const P=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p'],[1e-15,'f']];
+ for(const[k,s]of P)if(Math.abs(v)>=k*.9995)return sig(v/k)+' '+s+u;return v.toExponential(2)+' '+u}
+const E24=[1,1.1,1.2,1.3,1.5,1.6,1.8,2,2.2,2.4,2.7,3,3.3,3.6,3.9,4.3,4.7,5.1,5.6,6.2,6.8,7.5,8.2,9.1,10];
+function e24(v){const e=Math.floor(Math.log10(v)),m=v/10**e;let b=1;for(const x of E24)if(Math.abs(Math.log(m/x))<Math.abs(Math.log(m/b)))b=x;return b*10**e}
+function fUnit(f){return f>=1e9?[1e9,'GHz']:f>=1e6?[1e6,'MHz']:f>=1e3?[1e3,'kHz']:[1,'Hz']}
+const logspace=(a,b,n)=>Array.from({length:n},(_,i)=>10**(Math.log10(a)+(Math.log10(b)-Math.log10(a))*i/(n-1)));
+const linspace=(a,b,n)=>Array.from({length:n},(_,i)=>a+(b-a)*i/(n-1));
+// ---------- chart ----------
+const ros=[];
+function chart(svg,get){const draw=()=>{const c=get();const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H||!c)return;
+ const m={l:48,r:14,t:12,b:40},lin=!!c.lin,x0=lin?c.x0:Math.log10(c.x0),x1=lin?c.x1:Math.log10(c.x1);
+ const X=f=>m.l+((lin?f:Math.log10(f))-x0)/(x1-x0)*(W-m.l-m.r),Y=d=>m.t+(c.y1-d)/(c.y1-c.y0)*(H-m.t-m.b);let g='';
+ const tk=c.tick||(v=>sig(v,3));
+ if(lin){const n=W<520?3:6,raw=(c.x1-c.x0)/n,p=10**Math.floor(Math.log10(raw)),st=[1,2,2.5,5,10].map(k=>k*p).find(s=>s>=raw);
+  for(let v=Math.ceil(c.x0/st)*st;v<=c.x1+st*1e-6;v+=st){const xx=X(v);g+=`<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)"/><text x="${xx}" y="${H-m.b+18}" text-anchor="middle">${esc(tk(v))}</text>`}}
+ else for(let d=Math.floor(x0);d<=Math.ceil(x1);d++)for(let k=1;k<10;k++){const f=k*10**d;if(f<c.x0*.999||f>c.x1*1.001)continue;const xx=X(f);
+  g+=`<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--rule)" stroke-opacity="${k==1?1:.45}"/>`;
+  if(k==1||(W>=560&&(k==2||k==5)&&x1-x0<=2.2))g+=`<text x="${xx}" y="${H-m.b+18}" text-anchor="middle">${esc(tk(f))}</text>`}
+ for(let d=Math.floor(c.y1/c.ys+1e-9)*c.ys;d>=c.y0-1e-9;d-=c.ys){const yy=Y(d);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--rule)"/><text x="${m.l-6}" y="${yy+4}" text-anchor="end">${sig(d,3)}</text>`}
+ if(c.zero!=null){const yy=Y(0);g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${yy}" y2="${yy}" stroke="var(--ink)" stroke-opacity=".5"/>`}
+ g+=`<text x="${m.l-6}" y="${H-8}" text-anchor="end">${esc(c.yl||'dB')}</text><text x="${W-m.r}" y="${H-8}" text-anchor="end">${esc(c.xl)}</text>`;
+ const id='cl'+Math.random().toString(36).slice(2);g+=`<clipPath id="${id}"><rect x="${m.l}" y="${m.t}" width="${W-m.l-m.r}" height="${H-m.t-m.b}"/></clipPath>`;
+ for(const s of c.series){let d='',pen=false;s.y.forEach((v,i)=>{if(!isFinite(v)||v==null){pen=false;return}const yv=Math.max(Math.min(v,c.y1+50),c.y0-50);d+=(pen?'L':'M')+X(s.x[i]).toFixed(1)+' '+Y(yv).toFixed(1);pen=true});
+  g+=`<path d="${d}" fill="none" stroke="${s.col}" stroke-width="${s.w||2}" ${s.dash?'stroke-dasharray="6 5"':''} clip-path="url(#${id})"/>`}
+ for(const k of c.marks||[]){if(k.x!=null&&k.x>=Math.min(c.x0,c.x1)&&k.x<=c.x1){const xx=X(k.x);g+=`<line x1="${xx}" x2="${xx}" y1="${m.t}" y2="${H-m.b}" stroke="var(--ink)" stroke-dasharray="3 4" stroke-opacity=".7"/>`;if(k.t)g+=`<text x="${xx+4}" y="${m.t+14}">${esc(k.t)}</text>`}
+  if(k.y!=null){g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(k.y)}" y2="${Y(k.y)}" stroke="var(--ink)" stroke-dasharray="3 4" stroke-opacity=".5"/>`}}
+ for(const p of c.pts||[]){if(p.x<c.x0||p.x>c.x1)continue;g+=`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="5" fill="var(--bg)" stroke="${p.col}" stroke-width="2"/>`}
+ svg.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(svg);ros.push(ro);return draw}
+// ---------- lumped schematic ----------
+function sym(t,len){if(t=='R'){const a=(len-36)/2;return `M0 0H${a}l3 -7l6 14l6 -14l6 14l6 -14l6 14l3 -7H${len}`}
+ if(t=='L'){const a=(len-36)/2;return `M0 0H${a}`+'a4.5 4.5 0 0 1 9 0'.repeat(4)+`H${len}`}
+ const m=len/2;return `M0 0H${m-4}M${m-4} -13V13M${m+4} -13V13M${m+4} 0H${len}`}
+const Hs=(t,x1,x2,y)=>`<path d="${sym(t,x2-x1)}" transform="translate(${x1},${y})"/>`,Vs=(t,x,y1,y2)=>`<path d="${sym(t,y2-y1)}" transform="translate(${x},${y1}) rotate(90)"/>`;
+function schematic(host,els,R0,RL){const T=56,B=206,M=(T+B)/2;let g='',x;const lbV=(x,y,a,b)=>`<text x="${x}" y="${y-4}">${esc(a)}</text><text class="v" x="${x}" y="${y+12}">${esc(b)}</text>`;
+ const lbH=(x,a,b)=>`<text x="${x}" y="${T-32}" text-anchor="middle">${esc(a)}</text><text class="v" x="${x}" y="${T-18}" text-anchor="middle">${esc(b)}</text>`;
+ const dot=(q)=>`<circle class="dot" cx="${q}" cy="${T}" r="3"/><circle class="dot" cx="${q}" cy="${B}" r="3"/>`;
+ g+=`<circle cx="40" cy="${M}" r="16"/><line x1="40" y1="${T}" x2="40" y2="${M-16}"/><line x1="40" y1="${M+16}" x2="40" y2="${B}"/><text x="35" y="${M-3}">+</text><text x="36" y="${M+11}">−</text>`;
+ g+=Hs('R',40,130,T)+lbH(85,'RS',eng(R0,'Ω'));x=130;let last='se';
+ els.forEach((e,i)=>{const id=i+1;
+  if(e.at==='sh'&&(e.kind==='L'||e.kind==='C')){const q=x+30;g+=`<line x1="${x}" y1="${T}" x2="${q+10}" y2="${T}"/>`+Vs(e.kind,q,T,B)+dot(q)+lbV(q+16,M,e.kind+id,eng(e.kind==='L'?e.L:e.C,e.kind==='L'?'H':'F'));x=q+10;last='sh'}
+  else if(e.at==='sh'&&e.kind==='LCp'){const q=x+30,q2=q+88;g+=`<line x1="${x}" y1="${T}" x2="${q2+10}" y2="${T}"/>`+Vs('C',q,T,B)+Vs('L',q2,T,B)+dot(q)+dot(q2)+lbV(q+16,M,'C'+id,eng(e.C,'F'))+lbV(q2+16,M,'L'+id,eng(e.L,'H'));x=q2+10;last='sh'}
+  else if(e.at==='sh'&&e.kind==='LCs'){const q=x+30;g+=`<line x1="${x}" y1="${T}" x2="${q+10}" y2="${T}"/>`+Vs('L',q,T,M)+Vs('C',q,M,B)+dot(q)+lbV(q+16,(T+M)/2,'L'+id,eng(e.L,'H'))+lbV(q+16,(M+B)/2,'C'+id,eng(e.C,'F'));x=q+10;last='sh'}
+  else if(e.kind==='LCs'){g+=Hs('L',x,x+100,T)+lbH(x+50,'L'+id,eng(e.L,'H'))+Hs('C',x+100,x+200,T)+lbH(x+150,'C'+id,eng(e.C,'F'));x+=200;last='se'}
+  else if(e.kind==='LCp'){const a=x+15,b=x+125;g+=`<line x1="${x}" y1="${T}" x2="${a}" y2="${T}"/><line x1="${a}" y1="${T-0}" x2="${a}" y2="${T+28}"/><line x1="${b}" y1="${T}" x2="${b}" y2="${T+28}"/>`+Hs('L',a,b,T)+Hs('C',a,b,T+28)+`<line x1="${b}" y1="${T}" x2="${x+140}" y2="${T}"/>`+lbH(x+70,'L'+id,eng(e.L,'H'))+`<text class="v" x="${x+70}" y="${T+52}" text-anchor="middle">C${id} ${esc(eng(e.C,'F'))}</text>`;x+=140;last='se'}
+  else{g+=Hs(e.kind,x,x+110,T)+lbH(x+55,e.kind+id,eng(e.kind==='L'?e.L:e.C,e.kind==='L'?'H':'F'));x+=110;last='se'}});
+ const rx=x+(last==='sh'?110:34);g+=`<line x1="${x}" y1="${T}" x2="${rx}" y2="${T}"/>`+Vs('R',rx,T,B)+lbV(rx+16,M,'RL',eng(RL,'Ω'))+`<line x1="40" y1="${B}" x2="${rx}" y2="${B}"/>`;
+ const W=rx+90,H=B+16;host.innerHTML=`<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Lumped-element schematic">${g}</svg>`}
+// ---------- state ----------
+const REAL={lp:[['lumped','Lumped L and C'],['stepped','Stepped-impedance microstrip'],['kuroda','Richards–Kuroda open stubs (n ≤ 3)']],hp:[['lumped','Lumped L and C']],
+ bp:[['lumped','Lumped L and C'],['coupled','Edge-coupled lines (λ/4 sections)'],['stubbp','Shorted λ/4 stubs']],bs:[['lumped','Lumped L and C'],['stubbs','Open λ/4 stubs']]};
+const EX={type:'cheb',rip:'0.5',resp:'lp',n:'5',f0:'1000',bw:'100',r0:'50',first:'C',fs:'2000',as:'40',real:'stepped',zh:'120',zl:'20',er:'3.55',h:'0.508'};
+const IDS=Object.keys(EX);let wide=false,D=null;
+function fillReal(){const r=$('resp').value,cur=$('real').value;$('real').innerHTML=REAL[r].map(([v,t])=>`<option value="${v}">${esc(t)}</option>`).join('');if(REAL[r].some(o=>o[0]===cur))$('real').value=cur}
+function load(){let s=null;try{s=JSON.parse(localStorage.getItem('fdt-state')||'null')}catch(e){}const st={...EX,...(s||{})};
+ for(const k of IDS){if(k==='real')continue;$(k).value=st[k]}fillReal();$('real').value=REAL[$('resp').value].some(o=>o[0]===st.real)?st.real:'lumped'}
+function save(){try{const o={};for(const k of IDS)o[k]=$(k).value;localStorage.setItem('fdt-state',JSON.stringify(o))}catch(e){}}
+function read(){const v=k=>+$(k).value;return{type:$('type').value,rip:v('rip'),resp:$('resp').value,n:Math.round(v('n')),f:v('f0')*1e6,bw:v('bw')*1e6,R0:v('r0'),first:$('first').value,
+ fs:v('fs')*1e6,As:v('as'),real:$('real').value,Zh:v('zh'),Zl:v('zl'),er:v('er'),h:v('h')}}
+function normFreq(o){const f=o.fs,f0=o.f,Dl=o.bw/o.f;if(!(f>0))return NaN;
+ if(o.resp==='lp')return f/f0;if(o.resp==='hp')return f0/f;const x=Math.abs(f/f0-f0/f)/Dl;return o.resp==='bp'?x:1/x}
+// crossing finder
+function edges(pts,lvl){const out=[];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i];if((a.s21-lvl)*(b.s21-lvl)<0){const t=(lvl-a.s21)/(b.s21-a.s21);out.push(a.f+t*(b.f-a.f))}}return out}
+function design(){const o=read(),msgs=[];
+ $('bwl').style.display=(o.resp==='bp'||o.resp==='bs')?'':'none';$('fl').textContent=(o.resp==='bp'||o.resp==='bs')?'Centre f₀ (MHz)':(o.type==='cheb'?'Ripple-edge cutoff (MHz)':'−3 dB cutoff (MHz)');
+ $('fsl').textContent=o.resp==='bs'?'Freq. to reject (MHz)':'Stopband edge (MHz)';$('rip').disabled=o.type!=='cheb';
+ $('zrow').style.display=o.real==='stepped'?'':'none';$('first').disabled=!(o.real==='lumped'||o.real==='stepped');
+ const bad=!(o.f>0&&o.R0>0&&o.n>=1&&o.n<=10&&(o.type==='butter'||(o.rip>0&&o.rip<=3))&&((o.resp!=='bp'&&o.resp!=='bs')||(o.bw>0&&o.bw<1.9*o.f))&&o.er>=1&&o.h>0);
+ if(bad){$('msg').innerHTML='<p class="warn">Check the inputs: frequencies and R₀ must be positive, n between 1 and 10, ripple between 0 and 3 dB, and a bandwidth below about twice the centre frequency.</p>';return}
+ // order estimate
+ const ws=normFreq(o);let nmin='–';if(ws>1&&o.As>0){nmin=o.type==='butter'?FE.orderButter(o.As,ws):FE.orderCheb(o.As,o.rip,ws);nmin=Math.max(1,nmin)}$('nmin').textContent=nmin+(nmin>10?' (over 10)':'');$('useN').disabled=!(nmin>=1&&nmin<=10);
+ if(!(ws>1))msgs.push('The stopband frequency lies inside the passband, so no order can meet it.');
+ // build
+ const lumped=FE.lumped({...o,resp:o.resp,first:o.first});let dist=null;
+ if(o.real==='stepped'){dist=FE.steppedLPF(o);if(!(o.Zh>o.R0&&o.Zl<o.R0))msgs.push('Stepped-impedance needs Z high above R₀ and Z low below it.');
+  const bad=dist.blocks.filter(b=>b.th>PI/4);if(bad.length)msgs.push(`${bad.length} section(s) are longer than λ/8 at cutoff, so the short-line approximation is stretched. Use a larger Z high or a smaller Z low.`)}
+ if(o.real==='kuroda'){if(o.n>3){msgs.push('The Richards–Kuroda realisation here is exact only for n ≤ 3. Showing n = 3; use stepped-impedance for higher orders.');dist=FE.kurodaLPF({...o,n:3})}else dist=FE.kurodaLPF(o)}
+ if(o.real==='coupled')dist=FE.coupledBPF(o);if(o.real==='stubbp')dist=FE.stubBPF(o);if(o.real==='stubbs')dist=FE.stubBSF(o);
+ if(dist&&(o.real==='coupled'||o.real==='stubbp'||o.real==='stubbs')&&o.bw/o.f>0.25)msgs.push('These λ/4 designs assume a narrow band (Δ below about 20%); expect the bandwidth to drift at '+(100*o.bw/o.f).toFixed(0)+'%.');
+ if(o.type==='cheb'&&o.n%2===0)msgs.push(`Even-order Chebyshev: the load must be ${eng(lumped.RL,'Ω')} (g${o.n+1} = ${sig(lumped.g[o.n+1])}) for equal ripple${dist&&(o.real==='coupled'||o.real==='stubbp'||o.real==='stubbs')?'. The λ/4 designs keep R₀ at both ports, so the ripple is slightly uneven':''}.`);
+ D={o,lumped,dist,msgs};save();renderAll()}
+function views(){const {o,dist}=D,f=o.f,bw=o.bw;
+ if(!wide){if(o.resp==='lp')return{lin:false,a:f/20,b:f*(dist?4:20)};if(o.resp==='hp')return{lin:false,a:f/20,b:f*20};return{lin:true,a:Math.max(f-3*bw,f*0.02),b:f+3*bw}}
+ return{lin:true,a:f*0.005,b:(o.resp==='lp'&&dist)?f*5:(o.resp==='hp'?f*5:f*3.2)}}
+function renderAll(){const {o,lumped,dist,msgs}=D,v=views(),N=900,fs=v.lin?linspace(v.a,v.b,N):logspace(v.a,v.b,N);
+ const blocks=dist?dist.blocks:lumped.els,RL=dist?dist.RL:lumped.RL,sp=FE.sparams(blocks,o.R0,RL,fs);
+ const ref=dist?FE.sparams(lumped.els,o.R0,lumped.RL,fs):null,[fu,un]=fUnit(o.f);
+ // KPIs via fine sweep
+ const fa=o.resp==='lp'||o.resp==='hp'?o.f/10:Math.max(o.f-2.5*o.bw,o.f*0.01),fb=o.resp==='lp'||o.resp==='hp'?o.f*10:o.f+2.5*o.bw;
+ const fine=FE.sparams(blocks,o.R0,RL,o.resp==='lp'||o.resp==='hp'?logspace(fa,fb,3000):linspace(fa,fb,3000));
+ let e3=edges(fine,-3),pk=Math.max(...fine.map(p=>p.s21));e3=edges(fine,pk-3);
+ if(o.resp==='lp'&&dist)e3=e3.slice(0,1);
+ const att=o.fs>0?-FE.sparams(blocks,o.R0,RL,[o.fs])[0].s21:NaN;
+ const pb=fine.filter(p=>o.resp==='lp'?p.f<=0.9*o.f:o.resp==='hp'?p.f>=o.f/0.9:o.resp==='bp'?Math.abs(p.f-o.f)<=0.45*o.bw:(p.f<=o.f-o.bw||p.f>=o.f+o.bw));
+ const rl=pb.length?-Math.max(...pb.map(p=>p.s11)):NaN,il=pb.length?-Math.min(...pb.map(p=>p.s21)):NaN;
+ const fmt=x=>sig(x/fu,4)+' '+un;
+ const k=[['Order',(dist&&o.real==='kuroda'&&o.n>3?3:o.n)+(o.type==='cheb'?`, ${o.rip} dB`:'')],['−3 dB point'+(e3.length>1?'s':''),e3.length?e3.map(fmt).join(' / '):'–'],[`Rejection at ${fmt(o.fs)}`,isFinite(att)?(att>100?'> 100 dB':att.toFixed(1)+' dB'):'–'],['Worst return loss, inner 90% of band',isFinite(rl)?(rl>80?'> 80':rl.toFixed(1))+' dB':'–']];
+ if(dist){const tot=layoutGeom().total;k.push(['Board length (approx.)',isFinite(tot)?tot.toFixed(1)+' mm':'–'])}
+ $('kpis').innerHTML=k.map(([a,b])=>`<div>${esc(a)}<b>${esc(b)}</b></div>`).join('');
+ $('legref').style.display=dist?'':'none';
+ const ser=[];if(ref)ser.push({x:fs.map(x=>x/fu),y:ref.map(p=>p.s21),col:'var(--mute)',w:1.6,dash:true});
+ ser.push({x:fs.map(x=>x/fu),y:sp.map(p=>p.s11),col:'var(--car)',w:1.6},{x:fs.map(x=>x/fu),y:sp.map(p=>p.s21),col:'var(--pru)',w:2.6});
+ const marks=[];if(o.resp==='bp'||o.resp==='bs'){marks.push({x:(o.f-o.bw/2)/fu},{x:(o.f+o.bw/2)/fu})}else marks.push({x:o.f/fu,t:'f_c'});if(o.fs>0)marks.push({x:o.fs/fu,t:'f_s',y:-o.As});
+ RSP=()=>({lin:v.lin,x0:v.a/fu,x1:v.b/fu,y0:-80,y1:0,ys:10,xl:`Frequency (${un})`,series:ser,marks});drawR();
+ $('zoom').textContent=wide?'Normal view':'Wide view';$('axisnote').textContent=wide?'Linear axis out to several times f₀: distributed filters repeat their response at higher frequencies.':'';
+ $('msg').innerHTML=msgs.map(m=>`<p class="warn">${esc(m)}</p>`).join('');
+ renderElements();renderG()}
+let RSP=()=>null;const drawR=chart($('rsps'),()=>RSP());
+// ---------- elements ----------
+function msOf(Z){const r=FE.msSynth(Z,D.o.er);return{W:r.u*D.o.h,ee:r.ee}}
+function distRows(){const {o,dist}=D;return dist.blocks.map((b,i)=>{const th=b.th*180/PI,f0=b.f0;
+ if(b.kind==='CL'){const c=FE.cmsSynthExact(b.Ze,b.Zo,o.er),len=FE.lengthOf(b.th,f0,c.ee)*1e3;return{name:b.name,type:'Coupled pair',Z:`${b.Ze.toFixed(2)} / ${b.Zo.toFixed(2)}`,th,W:c.u*o.h,S:c.s*o.h,len,ee:c.ee,ok:c.ok&&c.s*o.h>0.05,b}}
+ const m=msOf(b.Z),len=FE.lengthOf(b.th,f0,m.ee)*1e3,type=b.kind==='TL'?(b.role==='L'?'Line (high Z, acts as L)':b.role==='C'?'Line (low Z, acts as C)':'Line'):b.kind==='OS'?'Shunt open stub':'Shunt shorted stub';
+ return{name:b.name||((b.role||'T')+(i+1)),type,Z:b.Z.toFixed(2),th,W:m.W,S:null,len,ee:m.ee,ok:b.Z>=15&&b.Z<=150,b}})}
+function renderElements(){const {o,lumped,dist}=D;let s=[];const g=lumped.g;
+ s.push(`<b>1.</b> ${o.type==='cheb'?`Chebyshev ${o.rip} dB`:'Butterworth'} prototype, n = ${dist&&o.real==='kuroda'&&o.n>3?3:o.n}: g = ${g.slice(1,-1).map(x=>x.toFixed(4)).join(', ')}; g<sub>n+1</sub> = ${g[g.length-1].toFixed(4)}.`);
+ const w=2*PI*o.f;
+ if(!dist){if(o.resp==='lp')s.push(`<b>2.</b> Scale: L = g·R₀/ω<sub>c</sub>, C = g/(R₀ω<sub>c</sub>) with ω<sub>c</sub> = 2π·${eng(o.f,'Hz')} = ${sig(w,5)} rad/s and R₀ = ${o.R0} Ω.`);
+  if(o.resp==='hp')s.push(`<b>2.</b> Lowpass → highpass: series L → series C = 1/(R₀ω<sub>c</sub>g); shunt C → shunt L = R₀/(ω<sub>c</sub>g).`);
+  if(o.resp==='bp')s.push(`<b>2.</b> Lowpass → bandpass with Δ = ${(o.bw/o.f).toFixed(4)}: series L → series LC, shunt C → parallel LC, all resonant at f₀ = ${eng(o.f,'Hz')}.`);
+  if(o.resp==='bs')s.push(`<b>2.</b> Lowpass → bandstop with Δ = ${(o.bw/o.f).toFixed(4)}: series L → parallel LC in the series arm, shunt C → series LC to ground, all resonant at f₀.`)}
+ else{const t={stepped:`<b>2.</b> Each inductor becomes a short high-impedance line, βℓ = g·R₀/Z<sub>h</sub>; each capacitor becomes a short low-impedance line, βℓ = g·Z<sub>l</sub>/R₀ (lengths at f<sub>c</sub>).`,
+  kuroda:`<b>2.</b> Richards’ transformation: L → series shorted stub (Z = L), C → shunt open stub (Z = 1/C), all λ/8 at f<sub>c</sub>. Unit elements are added at both ports and Kuroda’s identity converts the series stubs into shunt open stubs.`,
+  coupled:`<b>2.</b> Admittance inverters J<sub>k</sub>Z₀ from the g-values with Δ = ${(o.bw/o.f).toFixed(4)}, then Z₀e,₀o = Z₀[1 ± JZ₀ + (JZ₀)²]; each section is λ/4 at f₀.`,
+  stubbp:`<b>2.</b> Shorted shunt stubs with Z<sub>n</sub> = πZ₀Δ/(4g<sub>n</sub>), λ/4 at f₀, joined by λ/4 lines of Z₀.`,stubbs:`<b>2.</b> Open shunt stubs with Z<sub>n</sub> = 4Z₀/(πg<sub>n</sub>Δ), λ/4 at f₀, joined by λ/4 lines of Z₀.`}[o.real];
+  s.push(t,`<b>3.</b> Microstrip on ε<sub>r</sub> = ${o.er}, h = ${o.h} mm: widths from the Hammerstad synthesis (coupled pairs from Garg–Bahl), lengths from ε<sub>eff</sub>.`)}
+ $('steps').innerHTML=s.join('<br>');$('eh').textContent=dist?'Element values and microstrip dimensions':'Element values';
+ $('sch').style.display=dist?'none':'';$('lay').style.display=dist?'':'none';$('laycap').style.display=dist?'':'none';
+ let T='',csv=[];
+ if(!dist){schematic($('sch'),lumped.els,o.R0,lumped.RL);const rows=[];lumped.els.forEach((e,i)=>{const id=i+1,pos=e.at==='se'?'series':'shunt';
+   const pos2=e.kind==='LCs'?(e.at==='se'?'series arm, LC in series':'shunt, LC in series'):e.kind==='LCp'?(e.at==='se'?'series arm, LC in parallel':'shunt, LC in parallel'):pos;
+   if(e.L!=null)rows.push(['L'+id,pos2,eng(e.L,'H'),eng(e24(e.L),'H')]);if(e.C!=null)rows.push(['C'+id,pos2,eng(e.C,'F'),eng(e24(e.C),'F')])});
+  rows.push(['RS','source',eng(o.R0,'Ω'),''],['RL','load',eng(lumped.RL,'Ω'),'']);
+  T='<thead><tr><th>Part</th><th class="l">Position</th><th>Ideal value</th><th>Nearest E24</th></tr></thead><tbody>'+rows.map(r=>`<tr><td>${esc(r[0])}</td><td class="l">${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('')+'</tbody>';
+  csv=[['Part','Position','Value','E24'],...rows]}
+ else{const R=distRows();drawLay();
+  T='<thead><tr><th>Element</th><th class="l">Type</th><th>Z (Ω)</th><th>θ at f (°)</th><th>W (mm)</th><th>Gap S (mm)</th><th>Length (mm)</th><th>ε<sub>eff</sub></th></tr></thead><tbody>'+
+  R.map(r=>`<tr><td>${esc(r.name)}</td><td class="l">${esc(r.type)}${r.ok?'':' <span class="warn">· hard to make</span>'}</td><td>${esc(r.Z)}</td><td>${r.th.toFixed(2)}</td><td>${r.W.toFixed(3)}</td><td>${r.S!=null?r.S.toFixed(3):''}</td><td>${r.len.toFixed(2)}</td><td>${r.ee.toFixed(3)}</td></tr>`).join('')+
+  `<tr><td>Feed lines</td><td class="l">${o.R0} Ω ports</td><td>${o.R0}</td><td></td><td>${msOf(o.R0).W.toFixed(3)}</td><td></td><td></td><td>${msOf(o.R0).ee.toFixed(3)}</td></tr></tbody>`;
+  csv=[['Element','Type','Z','theta_deg','W_mm','S_mm','L_mm','eeff'],...R.map(r=>[r.name,r.type,r.Z,r.th.toFixed(2),r.W.toFixed(3),r.S!=null?r.S.toFixed(3):'',r.len.toFixed(2),r.ee.toFixed(3)])];
+  const ex=R.some(r=>!r.ok)?['Rows marked “hard to make” need impedances outside about 15–150 Ω, or a gap under 0.05 mm, which are difficult to etch.']:[];$('msg').innerHTML=D.msgs.concat(ex).map(m=>`<p class="warn">${esc(m)}</p>`).join('')}
+ $('tab').innerHTML=T;CSV=csv.map(r=>r.join('\t')).join('\n');$('spice').textContent=spice()}
+let CSV='';
+function spice(){const {o,lumped,dist}=D,L=['* '+document.title+' — generated netlist','V1 in 0 AC 1','RS in n1 '+o.R0];let node=1,k=0;const nn=()=>'n'+(++node);
+ const sv=v=>v.toExponential(4);
+ if(!dist){lumped.els.forEach((e,i)=>{const id=i+1,a='n'+node;
+   if(e.at==='sh'){if(e.kind==='L')L.push(`L${id} ${a} 0 ${sv(e.L)}`);else if(e.kind==='C')L.push(`C${id} ${a} 0 ${sv(e.C)}`);else if(e.kind==='LCp')L.push(`L${id} ${a} 0 ${sv(e.L)}`,`C${id} ${a} 0 ${sv(e.C)}`);else{const m='m'+id;L.push(`L${id} ${a} ${m} ${sv(e.L)}`,`C${id} ${m} 0 ${sv(e.C)}`)}}
+   else{const b=nn();if(e.kind==='L')L.push(`L${id} ${a} ${b} ${sv(e.L)}`);else if(e.kind==='C')L.push(`C${id} ${a} ${b} ${sv(e.C)}`);else if(e.kind==='LCp')L.push(`L${id} ${a} ${b} ${sv(e.L)}`,`C${id} ${a} ${b} ${sv(e.C)}`);else{const m='m'+id;L.push(`L${id} ${a} ${m} ${sv(e.L)}`,`C${id} ${m} ${b} ${sv(e.C)}`)}}});
+  L.push(`RL n${node} 0 ${sig(lumped.RL,6)}`)}
+ else{if(dist.blocks.some(b=>b.kind==='CL')){L.push('* Coupled-line sections have no ideal model in SPICE;','* use the Z0e/Z0o table above in a microwave simulator (ADS, AWR, Qucs).');return L.join('\n')}
+  dist.blocks.forEach((b,i)=>{const id=i+1,a='n'+node,td=sv(b.th/(2*PI*b.f0));
+   if(b.kind==='TL'){const c=nn();L.push(`T${id} ${a} 0 ${c} 0 Td=${td} Z0=${sig(b.Z,6)}`)}
+   else if(b.kind==='OS')L.push(`T${id} ${a} 0 o${id} 0 Td=${td} Z0=${sig(b.Z,6)}`,`Ro${id} o${id} 0 1G`);
+   else L.push(`T${id} ${a} 0 0 0 Td=${td} Z0=${sig(b.Z,6)}`)});L.push(`RL n${node} 0 ${sig(dist.RL,6)}`)}
+ const [fa,fb]=[views().a,views().b];L.push(`.ac lin 2001 ${sv(fa)} ${sv(fb)}`,'.end');return L.join('\n')}
+// ---------- layout sketch ----------
+function layoutGeom(){const {o,dist}=D,h=o.h,R=distRows(),feed=msOf(o.R0);let total=0;
+ if(o.real==='coupled'){const l=R[0].len;total=l*(R.length)+l+4*feed.W}else total=R.filter(r=>r.b.kind==='TL').reduce((s,r)=>s+r.len,0)+4*feed.W+ (o.real==='kuroda'||o.real.startsWith('stub')?Math.max(...R.map(r=>r.W)):0);
+ return{R,feed,total}}
+let LAY=()=>null;
+const drawLayC=(()=>{const s=$('lays');const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W||!D||!D.dist)return;const {o}=D,{R,feed}=layoutGeom(),pad=24;let g='';
+ const cu='fill="var(--cu)" fill-opacity=".85" stroke="var(--cu)"';
+ if(o.real==='coupled'){const l=R[0].len,span=l*(R.length+1.8);const sc=(W-2*pad)/span;const tot=R.reduce((a,r)=>a+r.W+r.S,0)+feed.W*2;const sy=Math.min(sc*10,(H-70)/Math.max(tot,1e-9));
+  const py=v=>Math.max(v*sy,2);let x=pad+0.4*l*sc,yc=30,wPrev=feed.W;g+=`<rect x="${pad}" y="${yc}" width="${1.4*l*sc}" height="${py(feed.W)}" ${cu}/>`;
+  R.forEach((r,i)=>{const last=i===R.length-1,wid=last?feed.W:r.W,y2=yc+py(wPrev)+py(r.S),len=last?1.4*l:2*l;
+   g+=`<rect x="${x}" y="${y2}" width="${len*sc}" height="${py(wid)}" ${cu}/>`;if(W>=560||i%2===0)g+=`<text x="${x+l*sc/2}" y="${y2+py(wid)+16}" text-anchor="middle">S${i+1}</text>`;x+=l*sc;yc=y2;wPrev=wid});
+  g+=`<text x="${pad}" y="22">Port 1</text><text x="${x+1.4*l*sc-l*sc}" y="${yc-8}" text-anchor="end">Port 2</text>`}
+ else{const tl=R.filter(r=>r.b.kind==='TL'),stubs=R.filter(r=>r.b.kind!=='TL');const fl=Math.max(feed.W*3,2);const span=tl.reduce((a,r)=>a+r.len,0)+2*fl+(o.real.startsWith('stub')||o.real==='kuroda'?stubs.reduce((a,r)=>a+r.W,0):0);
+  const maxStub=stubs.length?Math.max(...stubs.map(r=>r.len)):0,maxW=Math.max(...R.map(r=>r.W),feed.W);let sc=(W-2*pad)/span;sc=Math.min(sc,(H-50)/(maxStub+maxW*1.2+1e-9));
+  const px=v=>Math.max(v*sc,1.5),yc=stubs.length?H-24-px(maxW)/2:H/2;let x=pad;const tot=(span)*sc;x=(W-tot)/2;
+  g+=`<rect x="${x}" y="${yc-px(feed.W)/2}" width="${fl*sc}" height="${px(feed.W)}" ${cu}/>`;x+=fl*sc;
+  R.forEach((r,i)=>{if(r.b.kind==='TL'){g+=`<rect x="${x}" y="${yc-px(r.W)/2}" width="${r.len*sc}" height="${px(r.W)}" ${cu}/>`;if(r.len*sc>26)g+=`<text x="${x+r.len*sc/2}" y="${yc+px(r.W)/2+16}" text-anchor="middle">${esc(r.name.replace('λ/4 line','λ/4'))}</text>`;x+=r.len*sc}
+   else{const w=px(r.W),top=yc-px(r.len)-px(feed.W)/2;g+=`<rect x="${x}" y="${top}" width="${w}" height="${yc-top}" ${cu}/>`;if(r.b.kind==='SS')g+=`<circle cx="${x+w/2}" cy="${top}" r="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/>`;
+    g+=`<text x="${x+w+5}" y="${Math.max(top+14,16)}">${esc(r.name)}</text>`;if(i<R.length-1&&R[i+1].b.kind!=='TL'){g+=`<rect x="${x+w}" y="${yc-px(feed.W)/2}" width="${2}" height="${px(feed.W)}" ${cu}/>`}x+=w}});
+  g+=`<rect x="${x}" y="${yc-px(feed.W)/2}" width="${fl*sc}" height="${px(feed.W)}" ${cu}/><text x="${(W-tot)/2}" y="${Math.min(yc+px(maxW)/2+34,H-6)}">Port 1</text><text x="${x+fl*sc}" y="${Math.min(yc+px(maxW)/2+34,H-6)}" text-anchor="end">Port 2</text>`}
+ s.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(s);ros.push(ro);return draw})();
+function drawLay(){drawLayC();const {o}=D;$('laycap').textContent=(o.real==='coupled'?'Top view; widths and gaps are drawn about 10× taller than true scale so the coupling is visible. ':'Top view, drawn to scale in both directions (very thin lines are drawn at least 1.5 px wide). ')+(o.real==='stubbp'?'Circles mark via holes to ground. ':'')+'Junction, step and open-end effects are not corrected: shorten open ends slightly and tune in EM simulation.'}
+// ---------- g table ----------
+function renderG(){const o=read();let h='<thead><tr><th>n</th>'+Array.from({length:11},(_,i)=>`<th>g${i+1}</th>`).join('')+'</tr></thead><tbody>';
+ for(let n=1;n<=10;n++){const g=FE.gvals(o.type,n,o.rip||0.5);h+=`<tr${n===o.n?' style="background:var(--soft);font-weight:600"':''}><td>${n}</td>`+Array.from({length:11},(_,i)=>`<td>${g[i+1]!=null?g[i+1].toFixed(4):''}</td>`).join('')+'</tr>'}
+ $('gt').innerHTML=h+'</tbody>'}
+// ---------- microstrip calc ----------
+function msCalc(){const er=+$('er').value,h=+$('h').value,Z=+$('mz').value,f=+$('mf').value*1e6,th=+$('mth').value;
+ if(!(er>=1&&h>0&&Z>0&&f>0)){$('mres').innerHTML='<div class="warn">Enter positive values.</div>';return}
+ const r=FE.msSynth(Z,er),W=r.u*h,lg=299792458/(f*Math.sqrt(r.ee))*1e3,len=lg*th/360;
+ $('mres').innerHTML=[['Width W',W.toFixed(3)+' mm'],['W/h',r.u.toFixed(3)],['ε_eff',r.ee.toFixed(3)],['λg',lg.toFixed(2)+' mm'],[`Length for ${th}°`,len.toFixed(2)+' mm']].map(([a,b])=>`<div>${esc(a)}<b>${esc(b)}</b></div>`).join('');
+ const Ze=+$('cze').value,Zo=+$('czo').value,cf=+$('cf').value*1e6;if(!(Ze>Zo&&Zo>0&&cf>0)){$('cres').innerHTML='<div class="warn">Need Z₀e above Z₀o, both positive.</div>';return}
+ const c=FE.cmsSynthExact(Ze,Zo,er),k=(Ze-Zo)/(Ze+Zo),l=FE.lengthOf(PI/2,cf,c.ee)*1e3;
+ $('cres').innerHTML=[['Width W',(c.u*h).toFixed(3)+' mm'],['Gap S',(c.s*h).toFixed(3)+' mm'],['Coupling',(20*Math.log10(k)).toFixed(2)+' dB'],['√(Z₀eZ₀o)',Math.sqrt(Ze*Zo).toFixed(2)+' Ω'],['ε_eff e / o',c.eee.toFixed(2)+' / '+c.eeo.toFixed(2)],['λ/4 length',l.toFixed(2)+' mm']].map(([a,b])=>`<div>${esc(a)}<b>${esc(b)}</b></div>`).join('')+(c.ok?'':'<div class="warn">Outside the model’s range: no exact solution found.</div>')}
+// ---------- MMR explorer ----------
+let MM=()=>null;const drawMM=chart($('mmrcs'),()=>MM());
+function mmr(){const k=$('mk').value,p={f0:+$('mf0').value*1e9,Y1:+$('my1').value,Y2:+$('my2').value,th1:+$('mt1').value,th2:+$('mt2').value},sw=+$('msw').value;
+ if(!(p.f0>0&&p.Y1>0&&p.Y2>0&&p.th1>0&&p.th2>0&&sw>=1)){$('mmrres').innerHTML='<div class="warn">Enter positive values.</div>';return}
+ const fa=p.f0*0.01,fb=p.f0*sw,fs=linspace(fa,fb,1200),ye=fs.map(f=>FE.mmrY(k,p,f,'e')),yo=fs.map(f=>FE.mmrY(k,p,f,'o'));
+ // break lines at poles
+ const brk=y=>y.map((v,i)=>i&&Math.abs(v-y[i-1])>60?null:Math.max(-60,Math.min(60,v)));
+ const re=FE.roots(f=>FE.mmrY(k,p,f,'e'),fa,fb),rodd=FE.roots(f=>FE.mmrY(k,p,f,'o'),fa,fb);
+ MM=()=>({lin:true,x0:fa/1e9,x1:fb/1e9,y0:-40,y1:40,ys:10,zero:true,yl:'mS',xl:'Frequency (GHz)',series:[{x:fs.map(f=>f/1e9),y:brk(ye),col:'var(--pru)',w:2.2},{x:fs.map(f=>f/1e9),y:brk(yo),col:'var(--car)',w:2.2}],
+  pts:[...re.map(f=>({x:f/1e9,y:0,col:'var(--pru)'})),...rodd.map(f=>({x:f/1e9,y:0,col:'var(--car)'}))]});drawMM();
+ const all=[...re.map(f=>['even',f]),...rodd.map(f=>['odd',f])].sort((a,b)=>a[1]-b[1]);
+ $('mmrres').innerHTML=all.length?all.slice(0,8).map(([m,f],i)=>`<div>Mode ${i+1} (${m})<b>${(f/1e9).toFixed(3)} GHz</b></div>`).join('')+(all.length>1?`<div>f₂/f₁<b>${(all[1][1]/all[0][1]).toFixed(3)}</b></div>`:''):'<div>No resonance in the sweep</div>';
+ $('mmrnote').textContent={open:'The odd modes do not see the open stub, so they depend only on θ₁ (θ₁ = 90° puts the first one at f₀). The stub moves only the even modes. That is what makes the modes independently tunable.',
+  short:'With a shorted stub, the even modes include a low-frequency mode set by the stub inductance. The odd modes are again set by θ₁ alone.',
+  sir:'For the SIR the fundamental (first odd mode) needs tanθ₁·tanθ₂ = K = Y₂/Y₁. With equal lengths, the next mode sits at π/(2·atan√K) times f₁: K below 1 (a high-impedance centre) pushes it up, K above 1 pulls it down.'}[k];
+ $('my2l').firstChild.textContent=k==='sir'?'Y₂ centre (mS)':'Y₂ stub (mS)';$('mt2l').firstChild.textContent=k==='sir'?'θ₂ half-centre (°)':'θ₂ stub (°)';
+ MP=()=>({k,p});drawMP()}
+let MP=()=>null;
+const drawMP=(()=>{const s=$('mmrps');const draw=()=>{const c=MP();const W=s.clientWidth,H=s.clientHeight;if(!c||!W)return;const {k,p}=c,cu='fill="var(--cu)" fill-opacity=".85"';
+ const w1=Math.max(4,Math.min(26,p.Y1*1.2)),w2=Math.max(4,Math.min(26,p.Y2*1.2)),cx=W/2,yc=H-40;let g='';
+ if(k==='sir'){const L1=Math.min(W*0.28,p.th1*2.2),L2=Math.min(W*0.4,p.th2*4.4),x0=cx-L2/2-L1;
+  g+=`<rect x="${x0}" y="${yc-w1/2}" width="${L1}" height="${w1}" ${cu}/><rect x="${cx-L2/2}" y="${yc-w2/2}" width="${L2}" height="${w2}" ${cu}/><rect x="${cx+L2/2}" y="${yc-w1/2}" width="${L1}" height="${w1}" ${cu}/>`;
+  g+=`<text x="${x0+L1/2}" y="${yc-Math.max(w1,w2)/2-10}" text-anchor="middle">Y₁, θ₁</text><text x="${cx}" y="${yc+w2/2+18}" text-anchor="middle">Y₂, 2θ₂</text><text x="${x0+L1/2}" y="${yc+w1/2+18}" text-anchor="middle">open</text>`}
+ else{const L1=Math.min(W*0.42,p.th1*3),Ls=Math.min(H-70,p.th2*1.6);g+=`<rect x="${cx-L1}" y="${yc-w1/2}" width="${2*L1}" height="${w1}" ${cu}/><rect x="${cx-w2/2}" y="${yc-w1/2-Ls}" width="${w2}" height="${Ls}" ${cu}/>`;
+  if(k==='short')g+=`<circle cx="${cx}" cy="${yc-w1/2-Ls}" r="6" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.6"/>`;
+  g+=`<text x="${cx-L1/2}" y="${yc+w1/2+18}" text-anchor="middle">Y₁, θ₁</text><text x="${cx+L1/2}" y="${yc+w1/2+18}" text-anchor="middle">Y₁, θ₁</text><text x="${cx+w2/2+8}" y="${yc-w1/2-Ls/2}">Y₂, θ₂ ${k==='short'?'(via)':'(open)'}</text>`}
+ g+=`<line x1="${cx}" x2="${cx}" y1="8" y2="${H-6}" stroke="var(--car)" stroke-dasharray="4 4"/><text x="${cx+6}" y="18" style="fill:var(--car)">symmetry plane</text>`;s.innerHTML=g};const ro=new ResizeObserver(draw);ro.observe(s);ros.push(ro);return draw})();
+// ---------- events ----------
+['type','rip','n','f0','bw','r0','first','fs','as','real','zh','zl','er','h'].forEach(i=>$(i).addEventListener('input',()=>{design();if(i==='er'||i==='h')msCalc()}));
+$('resp').addEventListener('input',()=>{fillReal();const r=$('resp').value;if(r==='bp'||r==='bs'){if(+$('fs').value>2*+$('f0').value||+$('fs').value<+$('f0').value*0.5)$('fs').value=r==='bp'?String(+$('f0').value+1.5*+$('bw').value):$('f0').value}
+ else if(r==='hp'&&+$('fs').value>+$('f0').value)$('fs').value=String(+$('f0').value/2);else if(r==='lp'&&+$('fs').value<+$('f0').value)$('fs').value=String(+$('f0').value*2);design()});
+$('subp').addEventListener('input',()=>{const v=$('subp').value;if(!v)return;const[a,b]=v.split(',');$('er').value=a;$('h').value=b;design();msCalc()});
+$('useN').addEventListener('click',()=>{const n=+$('nmin').textContent.split(' ')[0];if(n>=1&&n<=10){$('n').value=n;design()}});
+$('zoom').addEventListener('click',()=>{wide=!wide;renderAll()});
+$('reset').addEventListener('click',()=>{try{localStorage.removeItem('fdt-state')}catch(e){}for(const k of IDS){if(k!=='real')$(k).value=EX[k]}fillReal();$('real').value=EX.real;wide=false;design();msCalc()});
+const copy=(txt,what)=>{try{navigator.clipboard.writeText(txt).then(()=>$('cpmsg').textContent=what+' copied.',()=>$('cpmsg').textContent='Copy was blocked here; select the text instead.')}catch(e){$('cpmsg').textContent='Copy was blocked here; select the text instead.'}};
+$('cpT').addEventListener('click',()=>copy(CSV,'Table'));$('cpS').addEventListener('click',()=>copy($('spice').textContent,'Netlist'));
+['mz','mf','mth','cze','czo','cf'].forEach(i=>$(i).addEventListener('input',msCalc));['mk','mf0','my1','my2','mt1','mt2','msw'].forEach(i=>$(i).addEventListener('input',mmr));
+load();design();msCalc();mmr();
+}
+
+</script>
+<footer class="foot"><span>© Harsha Avinash Tanti, PhD</span><span><a href="/tools/">More tools</a> · <a href="/">Home</a></span></footer>
+</body>
+</html>

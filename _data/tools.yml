@@ -14,6 +14,12 @@ web_tools:
     url: "/tools/uv-coverage.html"
     status: "Live"
 
+  - name: "Filter Design Toolkit"
+    tag: "RF Instrumentation"
+    description: "Design Butterworth and Chebyshev filters end to end: order from a spec, lumped LC values, microstrip stepped-impedance, stub and coupled-line realisations, live S21/S11, layout sketch, SPICE netlist and a multi-mode resonator explorer."
+    url: "/tools/filter-design-toolkit.html"
+    status: "Live"
+
 #  - name: "Example Tool"
 #    tag: "RF"
 #    description: "One-line description of what the tool does."
