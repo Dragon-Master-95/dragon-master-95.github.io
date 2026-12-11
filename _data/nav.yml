@@ -12,6 +12,7 @@ links:
     href: "/#experience"
   - label: "Blog"
     href: "/#blog"
+    highlight: true
   - label: "Tools"
     href: "/tools/"
     highlight: true
